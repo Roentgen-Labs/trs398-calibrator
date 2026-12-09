@@ -22,15 +22,8 @@ st.set_page_config(page_title="TRS-398 Rev.1 photon calibration", page_icon="☢
 
 
 def _flatten(values: dict) -> dict:
-    flat: dict = {}
-    for k, v in values.items():
-        if isinstance(v, dict):
-            flat.update(v)
-        else:
-            flat[k] = v
-    if "pressure" in flat:
-        flat["pressure_kpa"] = pressure_to_kpa(flat.pop("pressure"), flat.pop("pressure_unit", "kPa"))
-    return flat
+    """Validated flat inputs (units converted to kPa, Gy kept as entered with ndw_unit)."""
+    return PhotonCalibration.from_dict(values).to_dict()
 
 
 def _parse_list(text: str) -> list[float] | None:
@@ -92,7 +85,8 @@ with st.sidebar:
     st.divider()
     st.markdown(
         "kQ data: TRS-398 Rev.1 Table 16 / Eq. (34), consensus values of "
-        "[Andreo et al. 2020](https://doi.org/10.1088/1361-6560/ab807b).\n\n"
+        "[Andreo et al. 2020](https://doi.org/10.1088/1361-6560/ab807b); SNC600c/SNC125c from "
+        "[Alissa et al. 2022](https://doi.org/10.1016/j.ejmp.2021.12.012) (not in Rev.1).\n\n"
         "⚠️ Not a medical device. Verify results against the official IAEA publication "
         "and an independent calculation before clinical use."
     )
@@ -112,9 +106,22 @@ with tab_ws:
         tpr = a.number_input("TPR20,10", 0.50, 0.86, float(src.get("tpr2010", 0.668)), 0.001, format="%.3f", key=key("tpr"))
         setup = b.radio("Set-up", ["SSD", "SAD"], index=0 if src.get("setup", "SSD") == "SSD" else 1, horizontal=True, key=key("setup"))
         distance = c.number_input(f"{setup} (cm)", 50.0, 200.0, float(src.get("distance_cm", 100.0)), 1.0, key=key("dist"))
-        a, b, _ = st.columns(3)
+        a, b, c = st.columns(3)
         field = a.number_input("Field size (cm)", 1.0, 40.0, float(src.get("field_size_cm", 10.0)), 1.0, key=key("fs"))
         zref = b.number_input("z_ref (g/cm²)", 1.0, 30.0, float(src.get("z_ref", 10.0)), 0.5, key=key("zref"))
+        rate = c.number_input("Dose rate (MU/min)", 0.0, 5000.0, _optf(src.get("nominal_dose_rate")), 10.0, key=key("rate"))
+        with st.expander("Institution, people and date (printed on the worksheet)"):
+            a, b = st.columns(2)
+            institution = a.text_input("Institution", src.get("institution", ""), key=key("inst"))
+            phantom = b.text_input("Phantom", src.get("phantom", "") or "Water", key=key("phantom"))
+            a, b, c = st.columns(3)
+            user = a.text_input("Measured by", src.get("user", ""), key=key("user"))
+            checked = b.text_input("Checked by", src.get("checked_by", ""), key=key("checked"))
+            when = c.text_input("Date", src.get("date", ""), key=key("date"))
+            a, b = st.columns(2)
+            ch_serial = a.text_input("Chamber serial no.", src.get("chamber_serial", ""), key=key("chs"))
+            el_name = b.text_input("Electrometer", src.get("electrometer", ""), key=key("el"))
+            notes = st.text_area("Notes", src.get("notes", ""), key=key("notes"))
 
         st.subheader("2. Chamber and electrometer")
         try:
@@ -122,13 +129,19 @@ with tab_ws:
         except Exception:  # noqa: BLE001
             default_ch = 0
         a, b = st.columns([2, 1])
-        chamber_name = a.selectbox("Ionization chamber (Rev.1 Table 16)", NAMES, index=default_ch, key=key("ch"))
+        chamber_name = a.selectbox("Ionization chamber", NAMES, index=default_ch, key=key("ch"))
         chamber = CHAMBERS[NAMES.index(chamber_name)]
         unit = b.radio("Reading unit", ["nC", "rdg"], index=0 if src.get("reading_unit", "nC") == "nC" else 1, horizontal=True, key=key("unit"))
         if not chamber.reference_class:
             st.warning(chamber.note)
+        elif not chamber.in_rev1:
+            st.info(chamber.note)
         a, b, c = st.columns(3)
-        ndw = a.number_input(f"N_D,w,Q0 (Gy/{unit})", 0.0, 10.0, float(src.get("ndw", 0.0533)), 0.0001, format="%.5f", key=key("ndw"))
+        src_ndw_unit = (src.get("ndw_unit") or "Gy/").split("/")[0]
+        dose_units = ["Gy", "cGy", "mGy"]
+        ndw_unit = a.selectbox("N_D,w unit", [f"{d}/{unit}" for d in dose_units],
+                               index=dose_units.index(src_ndw_unit) if src_ndw_unit in dose_units else 0, key=key("ndwu"))
+        ndw = a.number_input(f"N_D,w,Q0 ({ndw_unit})", 0.0, 1000.0, float(src.get("ndw", 0.0533)), 0.0001, format="%.5f", key=key("ndw"))
         cal_is_co = str(src.get("calibration_quality", "Co-60")).lower().replace("-", "") in ("co60", "60co", "cobalt")
         cal_kind = b.radio("Calibration quality", ["60Co", "Photon beam"], index=0 if cal_is_co else 1, horizontal=True, key=key("calk"))
         cal_tpr = None
@@ -145,10 +158,14 @@ with tab_ws:
         readings_txt = a.text_input(f"Readings at V1, user polarity ({unit})", _fmt_list(src.get("readings")), key=key("rd"))
         mu = b.number_input("MU per reading", 1.0, 10000.0, float(src.get("monitor_units", 100)), 1.0, key=key("mu"))
         a, b, c, d = st.columns(4)
-        temp = a.number_input("Temperature (°C)", 0.0, 50.0, float(src.get("temperature_c", 20.0)), 0.1, format="%.1f", key=key("t"))
+        temp_txt = a.text_input("Temperature(s) (°C)", _fmt_list(src.get("temperature_c", 20.0)), key=key("t"),
+                                help="One value, or several separated by commas: they are averaged.")
         p_unit = c.selectbox("Pressure unit", ["kPa", "hPa", "mbar", "mmHg"], key=key("punit"))
-        p_default = pressure_to_kpa(1.0, "kPa") * float(src.get("pressure_kpa", 101.325)) / pressure_to_kpa(1.0, p_unit)
-        press = b.number_input(f"Pressure ({p_unit})", 0.0, 2000.0, round(p_default, 3), 0.01, key=key(f"p_{p_unit}"))
+        p_src = src.get("pressure_kpa", 101.325)
+        p_list = p_src if isinstance(p_src, list) else [p_src]
+        per = pressure_to_kpa(1.0, p_unit)
+        press_txt = b.text_input(f"Pressure(s) ({p_unit})", ", ".join(f"{float(x) / per:.6g}" for x in p_list),
+                                 key=key(f"p_{p_unit}"), help="One value, or several separated by commas.")
         rh = d.number_input("RH (%)", 0.0, 100.0, _optf(src.get("humidity_pct")), 1.0, key=key("rh"))
         opp_label = "-" if polarity == "+" else "+"
         opp_default = src.get("readings_minus") if polarity == "+" else src.get("readings_plus")
@@ -181,10 +198,17 @@ with tab_ws:
             readings = _parse_list(readings_txt)
             if not readings:
                 raise ValueError("Enter at least one reading at V1")
+            temps = _parse_list(temp_txt)
+            pressures = _parse_list(press_txt)
+            if not temps or not pressures:
+                raise ValueError("Enter the temperature and the pressure")
             opp = _parse_list(opp_txt)
             cal = PhotonCalibration(
-                tpr2010=tpr, chamber=chamber, ndw=ndw, readings=readings, monitor_units=mu,
-                temperature_c=temp, pressure_kpa=pressure_to_kpa(press, p_unit), accelerator=accelerator,
+                tpr2010=tpr, chamber=chamber, ndw=ndw, ndw_unit=ndw_unit, readings=readings, monitor_units=mu,
+                temperature_c=temps, pressure_kpa=[pressure_to_kpa(x, p_unit) for x in pressures],
+                institution=institution, phantom=phantom, user=user, checked_by=checked, date=when,
+                chamber_serial=ch_serial, electrometer=el_name, notes=notes, nominal_dose_rate=rate or None,
+                accelerator=accelerator,
                 nominal_energy=energy, fff=fff, setup=setup, distance_cm=distance, field_size_cm=field, z_ref=zref,
                 reading_unit=unit, calibration_quality=cal_tpr if cal_tpr else "Co-60", t0_c=t0, p0_kpa=p0,
                 k_elec=k_elec, user_polarity=polarity, humidity_pct=rh,
@@ -208,11 +232,12 @@ with tab_ws:
             m2.metric("kQ,Q0", f"{r.kq:.4f}")
         factors = {
             "k_TP": r.k_tp, "k_elec": r.k_elec, "k_pol": r.k_pol, "k_s": r.k_s, "k_vol": r.k_vol,
-            f"M_Q ({unit}/MU)": r.m_q, "k_Q,Q0": r.kq, "N_D,w,Q0": ndw,
+            f"M_Q ({unit}/MU)": r.m_q, "k_Q,Q0": r.kq, f"N_D,w,Q0 (Gy/{unit})": r.ndw_gy,
         }
         st.table({"Factor": list(factors), "Value": [f"{v:.6g}" if k.startswith("M_Q") or k.startswith("N_D") else f"{v:.4f}" for k, v in factors.items()]})
         st.caption(f"kQ: {r.kq_method}"
                    + (f" · Table 16 check {r.kq_table:.4f}" if r.kq_table else "")
+                   + (f" · similar chamber {r.kq_similar[0]}: {r.kq_similar[1]:.4f}" if r.kq_similar else "")
                    + (f" · TRS-398 (2000): {r.kq_legacy_2000:.4f} → Rev.1 changes Dw by {r.legacy_dose_change_pct:+.2f}%" if r.kq_legacy_2000 else ""))
         if r.recombination:
             st.caption(f"k_s: {r.recombination.method}; V1/V2 = {r.recombination.voltage_ratio:.2f}, M1/M2 = {r.recombination.reading_ratio:.5f}")
@@ -221,8 +246,10 @@ with tab_ws:
                 st.warning(f.message)
             else:
                 st.info(f.message)
+        stem = "_".join(x.replace(" ", "") for x in (accelerator, energy, when) if x) or "calibration"
+        st.download_button("PDF worksheet (all readings)", report.to_pdf(r), f"{stem}_TRS398.pdf", "application/pdf",
+                           type="primary", width="stretch")
         d1, d2, d3 = st.columns(3)
-        stem = (accelerator or "calibration").replace(" ", "_")
         d1.download_button("HTML worksheet", report.to_html(r), f"{stem}_TRS398.html", "text/html", width="stretch")
         d2.download_button("Results (JSON)", report.to_json(r), f"{stem}_TRS398.json", "application/json", width="stretch")
         d3.download_button("Inputs (JSON)", json.dumps(cal.to_dict(), indent=2, default=str), f"{stem}_inputs.json",
@@ -242,7 +269,7 @@ with tab_kq:
         for i in range(0, 61):
             t = 0.56 + i * 0.0045
             rows.append({"chamber": name, "TPR20,10": t, "kQ": ch.kq(t), "source": "Rev.1 fit"})
-        for t, v in zip(ch.tpr_columns, ch.kq_table):
+        for t, v in zip(ch.tpr_columns, ch.kq_table):  # empty for chambers not in Table 16
             rows.append({"chamber": name, "TPR20,10": t, "kQ": v, "source": "Rev.1 Table 16"})
         if show_legacy:
             legacy = next((c for c in data.photon_kq_legacy()["chambers"] if c["id"] == ch.id), None)
@@ -258,13 +285,19 @@ with tab_kq:
                  + base.transform_filter(alt.datum.source == "Rev.1 Table 16").mark_point(filled=True, size=40)
                  + base.transform_filter(alt.datum.source == "TRS-398 (2000)").mark_point(shape="triangle", size=50, opacity=0.6))
         st.altair_chart(chart.properties(height=420), width="stretch")
-        st.caption("Lines: Rev.1 Eq. (34) fit · dots: Rev.1 Table 16 · triangles: TRS-398 (2000) Table 14")
+        st.caption("Lines: Rev.1 Eq. (34) fit (or the published fit for chambers not in Rev.1) · dots: Rev.1 Table 16 · "
+                   "triangles: TRS-398 (2000) Table 14")
+    cols16 = CHAMBERS[0].tpr_columns
     st.dataframe(
-        pd.DataFrame([{"Chamber": c.name, "a": c.a, "b": c.b, **{f"{t:.2f}": v for t, v in zip(c.tpr_columns, c.kq_table)},
+        pd.DataFrame([{"Chamber": c.name, "a": c.a, "b": c.b,
+                       **{f"{t:.2f}": (v if c.has_table else None) for t, v in zip(cols16, c.kq_table or [c.kq(t) for t in cols16])},
+                       "Source": "Rev.1 Table 16" if c.in_rev1 else c.source,
                        "Reference class": "yes" if c.reference_class else "no / not shown"} for c in CHAMBERS]),
         hide_index=True, width="stretch",
         column_config={"a": st.column_config.NumberColumn(format="%.5f"), "b": st.column_config.NumberColumn(format="%.5f"),
-                       **{f"{t:.2f}": st.column_config.NumberColumn(format="%.4f") for t in CHAMBERS[0].tpr_columns}})
+                       **{f"{t:.2f}": st.column_config.NumberColumn(format="%.4f") for t in cols16}})
+    st.caption("SNC600c and SNC125c are not in TRS-398 Rev.1; their fits (Alissa et al., Phys. Med. 94 (2022) 17-23) "
+               "use the same functional form, so only the fitted curve is shown.")
 
 # ------------------------------------------------------------------------------------------
 with tab_tools:

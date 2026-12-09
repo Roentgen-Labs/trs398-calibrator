@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import statistics
 from datetime import date
 from html import escape
 
@@ -12,6 +13,55 @@ from .calibration import CalibrationResult
 
 def _f(value: float | None, digits: int = 4, suffix: str = "") -> str:
     return "-" if value is None else f"{value:.{digits}f}{suffix}"
+
+
+def decimals(values: list[float], minimum: int = 0, maximum: int = 6) -> int:
+    """Number of decimals needed to show every value as it was entered (11.930 shows as 11.93)."""
+    best = minimum
+    for v in values:
+        text = repr(float(v))
+        if "e" in text or "E" in text:
+            return maximum
+        frac = text.split(".")[1].rstrip("0") if "." in text else ""
+        best = max(best, len(frac))
+    return min(best, maximum)
+
+
+def _volts(v: float | None) -> str:
+    return "" if v is None else f"{v:g} V"
+
+
+def reading_sets(r: CalibrationResult) -> list[tuple[str, str, list[float]]]:
+    """Every series of meter readings as (heading, role, values), in worksheet order."""
+    from .calibration import _as_list
+
+    i = r.inputs
+    readings = _as_list(i.readings) or []
+    user = i.user_polarity
+    other = "-" if user == "+" else "+"
+    v1 = i.v1 if i.v1 is not None else i.polarizing_voltage
+    out = [(f"M at {user}{_volts(v1)}".strip() if v1 is not None else "M", "V1, user polarity", readings)]
+    opposite = _as_list(i.readings_minus if user == "+" else i.readings_plus)
+    if opposite and i.k_pol_override is None:
+        out.append((f"M at {other}{_volts(v1)}".strip() if v1 is not None else f"M ({other})",
+                    "V1, opposite polarity", opposite))
+    same = _as_list(i.readings_plus if user == "+" else i.readings_minus)
+    if same and same != readings and i.k_pol_override is None:
+        out.append((f"M at {user}{_volts(v1)}".strip(), "V1, for k_pol", same))
+    rv1 = _as_list(i.readings_v1)
+    if rv1 and rv1 != readings and i.k_s_override is None:
+        out.append((f"M at {user}{_volts(i.v1)}".strip(), "V1, for k_s", rv1))
+    rv2 = _as_list(i.readings_v2)
+    if rv2 and i.k_s_override is None:
+        out.append((f"M at {user}{_volts(i.v2)}".strip(), "V2, for k_s", rv2))
+    return out
+
+
+def _series(values: list[float], unit: str, digits: int) -> str:
+    text = ", ".join(f"{v:.{digits}f}" for v in values)
+    if len(values) > 1:
+        text += f"  (mean {statistics.fmean(values):.{digits + 1}f})"
+    return f"{text} {unit}".rstrip()
 
 
 def _rows(r: CalibrationResult) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -31,22 +81,31 @@ def _rows(r: CalibrationResult) -> list[tuple[str, list[tuple[str, str]]]]:
     ]
     if i.nominal_dose_rate:
         s1.append(("Nominal dose rate", f"{i.nominal_dose_rate:g} MU/min"))
+    if i.phantom:
+        s1.append(("Phantom", i.phantom))
     s2 = [
         ("Chamber", r.chamber.name + (f" (s/n {i.chamber_serial})" if i.chamber_serial else "")),
         ("Electrometer", (i.electrometer or "-") + (f" (s/n {i.electrometer_serial})" if i.electrometer_serial else "")),
-        ("N_D,w,Q0", f"{i.ndw:.5g} Gy/{unit}"),
+        ("N_D,w,Q0", f"{i.ndw:.6g} {i.ndw_unit_label()}"
+         + ("" if i.ndw_unit_label() == f"Gy/{unit}" else f" = {r.ndw_gy:.6g} Gy/{unit}")),
         ("Calibration quality Q0", "60Co" if cal_tpr is None else f"photon beam, TPR20,10 = {cal_tpr:.3f}"),
         ("Reference conditions of calibration", f"P0 = {i.p0_kpa:g} kPa, T0 = {i.t0_c:g} C"),
         ("Calibration laboratory / date", f"{i.calibration_laboratory or '-'} / {i.calibration_date or '-'}"),
-        ("User polarity", "positive" if i.user_polarity == "+" else "negative"),
+        ("Polarizing voltage / user polarity", f"{_volts(i.polarizing_voltage or i.v1) or '-'} / "
+         + ("positive" if i.user_polarity == "+" else "negative")),
     ]
-    s3 = [
+    sets = reading_sets(r)
+    digits = decimals([v for _, _, vals in sets for v in vals], minimum=2)
+    temps, pressures = i.temperatures(), i.pressures_kpa()
+    s3 = [(f"Readings: {head} ({role})", _series(vals, unit, digits)) for head, role, vals in sets]
+    s3 += [
         ("Mean reading at V1 (user polarity)", f"{r.m_raw:.5g} {unit} for {i.monitor_units:g} MU"
          + (f" (spread {r.m_raw_rel_sd * 100:.2f}%)" if r.m_raw_rel_sd else "")),
         ("M1 = reading / MU", f"{r.m_per_mu:.6g} {unit}/MU"),
-        ("(a) Pressure / temperature", f"P = {i.pressure_kpa:.2f} kPa, T = {i.temperature_c:.1f} C"
+        ("(a) Temperature", _series(temps, "C", decimals(temps, 1))),
+        ("    Pressure", _series(pressures, "kPa", decimals(pressures, 2))
          + (f", RH = {i.humidity_pct:g}%" if i.humidity_pct is not None else "")),
-        ("k_TP", _f(r.k_tp)),
+        ("k_TP", _f(r.k_tp) + f"  (T = {r.temperature_c:.2f} C, P = {r.pressure_kpa:.3f} kPa)"),
         ("(b) k_elec", _f(r.k_elec)),
         ("(c) k_pol", _f(r.k_pol) + ("" if abs(r.k_pol - r.k_pol_user) < 1e-12 else f" (user {r.k_pol_user:.4f} / Q0 {i.kpol_at_calibration:.4f})")),
     ]
@@ -67,11 +126,16 @@ def _rows(r: CalibrationResult) -> list[tuple[str, list[tuple[str, str]]]]:
     s4 = [
         ("k_Q,Q0", f"{r.kq:.4f}  [{r.kq_method}]"),
     ]
+    if r.kq_fit is not None and abs(r.kq_fit - r.kq) > 1e-9:
+        s4.append(("    Fit value for this chamber", f"{r.kq_fit:.4f}  ({r.chamber.source})"))
     if r.kq_table is not None:
         s4.append(("    Table 16 interpolation (check)", f"{r.kq_table:.4f}"))
+    if r.kq_similar is not None:
+        s4.append(("    Similar Rev.1 chamber (check)", f"{r.kq_similar[1]:.4f}  ({r.kq_similar[0]})"))
     if r.kq_legacy_2000 is not None:
         s4.append(("    TRS-398 (2000) Table 14 value", f"{r.kq_legacy_2000:.4f}  (Rev.1 changes Dw by {r.legacy_dose_change_pct:+.2f}%)"))
     s4.append(("D_w,Q(z_ref) = M_Q N_D,w,Q0 k_Q,Q0", f"{r.dose_zref_gy_per_mu:.6f} Gy/MU  ({r.dose_zref_cgy_per_mu:.4f} cGy/MU)"))
+    s4.append((f"    for {i.monitor_units:g} MU", f"{r.dose_zref_cgy_per_mu * i.monitor_units:.2f} cGy"))
     s5: list[tuple[str, str]] = []
     if i.z_max is not None:
         s5.append(("Depth of dose maximum z_max", f"{i.z_max:g} g/cm2"))
@@ -96,7 +160,12 @@ def _rows(r: CalibrationResult) -> list[tuple[str, list[tuple[str, str]]]]:
 
 def _header(r: CalibrationResult) -> list[tuple[str, str]]:
     i = r.inputs
-    return [("User", i.user or "-"), ("Date", i.date or date.today().isoformat())]
+    rows = [("Institution", i.institution)] if i.institution else []
+    rows += [("Measured by", i.user or "-")]
+    if i.checked_by:
+        rows.append(("Checked by", i.checked_by))
+    rows.append(("Date", i.date or date.today().isoformat()))
+    return rows
 
 
 def to_text(r: CalibrationResult) -> str:
@@ -130,6 +199,13 @@ def to_markdown(r: CalibrationResult) -> str:
 
 def to_json(r: CalibrationResult, indent: int = 2) -> str:
     return json.dumps(r.to_dict(), indent=indent, default=str)
+
+
+def to_pdf(r: CalibrationResult, **kwargs) -> bytes:
+    """Printable A4 PDF worksheet with every meter reading (see :mod:`trs398.pdf`)."""
+    from .pdf import worksheet_pdf
+
+    return worksheet_pdf(r, **kwargs)
 
 
 _CSS = """
@@ -198,7 +274,7 @@ def to_html(r: CalibrationResult) -> str:
         parts.append(f"<h2>Notes</h2><p>{e(i.notes)}</p>")
     parts.append("<div class='sign'><div>Measured by</div><div>Independently checked by</div></div>")
     parts.append(f"<p class='small' style='margin-top:28px'>Generated by trs398 {__version__}. kQ data: TRS-398 Rev.1 Table 16 / Eq. (34) "
-                 "(Andreo et al. 2020). This software is not a medical device: verify results against the official IAEA "
+                 "(Andreo et al. 2020)" + ("" if r.chamber.in_rev1 else f"; {e(r.chamber.name)}: {e(r.chamber.source)}") + ". This software is not a medical device: verify results against the official IAEA "
                  "publication and an independent calculation before clinical use.</p>")
     parts.append("</main></body></html>")
     return "\n".join(parts)

@@ -1,4 +1,8 @@
-"""Ionization chamber catalogue with Rev.1 kQ data and forgiving name lookup."""
+"""Ionization chamber catalogue with Rev.1 kQ data and forgiving name lookup.
+
+The 23 chamber types of TRS-398 Rev.1 Table 16 come first. A few widely used chambers that are not in
+the code of practice follow, with published kQ fits in the same functional form (``in_rev1`` is False).
+"""
 
 from __future__ import annotations
 
@@ -9,6 +13,7 @@ from functools import cache
 
 from . import data
 from .beam_quality import interpolate, kq_fit
+from .constants import TPR_CO60, TPR_TABLE_MAX, TPR_TABLE_MIN
 
 
 class ChamberNotFound(LookupError):
@@ -24,7 +29,7 @@ class ChamberNotFound(LookupError):
         elif names:
             msg = f"No chamber called {query!r}. Did you mean: {names}?"
         else:
-            msg = f"No chamber called {query!r} in TRS-398 Rev.1 Table 16"
+            msg = f"No chamber called {query!r} in the chamber list"
         super().__init__(msg)
 
 
@@ -42,13 +47,28 @@ class Chamber:
     reference_class: bool = True
     note: str = ""
     aliases: tuple[str, ...] = field(default_factory=tuple)
+    #: TPR20,10 at which the fit equals 1 (0.57 in Rev.1; 0.572 in some publications)
+    tpr_co60: float = TPR_CO60
+    #: False for chambers whose kQ is not in TRS-398 Rev.1 Table 16 (see ``source``)
+    in_rev1: bool = True
+    source: str = "TRS-398 Rev.1 Table 16 / Eq. (34)"
+    #: id of the most similar Rev.1 Table 16 chamber, used as a cross-check
+    similar_to: str | None = None
+    #: TPR20,10 range of the data behind the fit
+    fit_range: tuple[float, float] = (TPR_TABLE_MIN, TPR_TABLE_MAX)
 
     def kq(self, tpr2010: float) -> float:
-        """kQ,Q0 (Q0 = 60Co) from the Rev.1 analytical fit."""
-        return kq_fit(tpr2010, self.a, self.b)
+        """kQ,Q0 (Q0 = 60Co) from the analytical fit (Rev.1 Eq. 34 form)."""
+        return kq_fit(tpr2010, self.a, self.b, self.tpr_co60)
+
+    @property
+    def has_table(self) -> bool:
+        return bool(self.kq_table)
 
     def kq_from_table(self, tpr2010: float) -> float:
         """kQ,Q0 by linear interpolation in Rev.1 Table 16 (TPR20,10 0.56-0.82)."""
+        if not self.kq_table:
+            raise ValueError(f"{self.name} is not in TRS-398 Rev.1 Table 16")
         return interpolate(tpr2010, self.tpr_columns, self.kq_table)
 
     def legacy_kq_2000(self, tpr2010: float) -> float | None:
@@ -61,6 +81,9 @@ class Chamber:
                     return None
                 return interpolate(tpr2010, cols, row["kq_table"])
         return None
+
+    def similar_chamber(self) -> "Chamber | None":
+        return None if self.similar_to is None else get_chamber(self.similar_to)
 
     def search_keys(self) -> set[str]:
         keys = {self.id, self.name, self.model, f"{self.manufacturer} {self.model}", *self.aliases}
@@ -75,6 +98,7 @@ def _norm(text: str) -> str:
 
 @cache
 def all_chambers() -> tuple[Chamber, ...]:
+    """Rev.1 Table 16 chambers, followed by the supplementary chambers (``in_rev1`` False)."""
     table = data.photon_kq()
     cols = tuple(table["tpr_columns"])
     out = []
@@ -96,7 +120,37 @@ def all_chambers() -> tuple[Chamber, ...]:
                 aliases=tuple(row["aliases"]),
             )
         )
+    extra = data.photon_kq_supplementary()
+    lo, hi = extra["tpr_fit_range"]
+    for row in extra["chambers"]:
+        length_mm = row.get("cavity_length_mm")
+        out.append(
+            Chamber(
+                id=row["id"],
+                name=row["name"],
+                manufacturer=row["manufacturer"],
+                model=row["model"],
+                a=row["a"],
+                b=row["b"],
+                kq_table=(),
+                tpr_columns=(),
+                cavity_length_cm=None if length_mm is None else length_mm / 10.0,
+                reference_class=row["reference_class"],
+                note=row["note"],
+                aliases=tuple(row["aliases"]),
+                tpr_co60=row["tpr_co60"],
+                in_rev1=False,
+                source="Alissa et al. 2022, Phys. Med. 94:17-23",
+                similar_to=row.get("similar_to"),
+                fit_range=(lo, hi),
+            )
+        )
     return tuple(out)
+
+
+def rev1_chambers() -> tuple[Chamber, ...]:
+    """Only the 23 chamber types of TRS-398 Rev.1 Table 16."""
+    return tuple(c for c in all_chambers() if c.in_rev1)
 
 
 def find_chambers(query: str, limit: int = 5) -> list[Chamber]:

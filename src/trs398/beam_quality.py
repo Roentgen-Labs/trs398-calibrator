@@ -9,15 +9,15 @@ from typing import Sequence
 from .constants import TPR_CO60
 
 
-def kq_fit(tpr2010: float, a: float, b: float) -> float:
+def kq_fit(tpr2010: float, a: float, b: float, tpr_co60: float = TPR_CO60) -> float:
     """Beam quality correction factor from the Rev.1 analytical fit (Eq. 34).
 
     ``kQ = [1 + exp((a - 0.57)/b)] / [1 + exp((a - TPR)/b)]``
 
     ``a`` and ``b`` are the chamber-type parameters of Andreo et al. (2020).
-    The function equals 1 at TPR20,10 = 0.57 (60Co).
+    The function equals 1 at ``tpr_co60`` (0.57 in Rev.1; some publications anchor it at 0.572).
     """
-    return (1.0 + math.exp((a - TPR_CO60) / b)) / (1.0 + math.exp((a - tpr2010) / b))
+    return (1.0 + math.exp((a - tpr_co60) / b)) / (1.0 + math.exp((a - tpr2010) / b))
 
 
 def interpolate(x: float, xs: Sequence[float], ys: Sequence[float]) -> float:

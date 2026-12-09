@@ -1,0 +1,38 @@
+{
+  "title": "Chambers NOT in TRS-398 Rev.1 Table 16: published kQ fits in the Rev.1 functional form",
+  "source": "Alissa M, Zink K, Tessier F, Schoenfeld AA, Czarnecki D. Monte Carlo calculated beam quality correction factors for two cylindrical ionization chambers in photon beams. Physica Medica 94 (2022) 17-23, Table 5 (geometry) and Table 6 (fit parameters, Eq. 4). https://doi.org/10.1016/j.ejmp.2021.12.012",
+  "equation": "kQ = [1 + exp((a - 0.572)/b)] / [1 + exp((a - TPR20,10)/b)]  (Alissa et al. 2022, Eq. 4: the Andreo et al. 2020 / Rev.1 Eq. 34 form, anchored at TPR20,10 = 0.572)",
+  "tpr_fit_range": [0.62, 0.81],
+  "standard_uncertainty_percent": null,
+  "notes": "EGSnrc Monte Carlo with ICRU Report 90 key data, computed independently at THM and NRC; reference point on the chamber axis at 10 g/cm2 (TRS-398 convention, no shift). The fits had an RMS deviation of 0.0010-0.0017 from the calculated points and agree within the 95% confidence interval with published data for similar chambers. These values are not part of the IAEA code of practice: the user decides whether they are acceptable under the local protocol.",
+  "chambers": [
+    {
+      "id": "snc_600c",
+      "name": "Sun Nuclear SNC600c Farmer",
+      "manufacturer": "Sun Nuclear",
+      "model": "SNC600c",
+      "aliases": ["SNC 600c", "SNC-600c", "SNC600", "SNC 600", "600c", "SNC600c Farmer", "SNC600C Farmer"],
+      "a": 1.068,
+      "b": -0.08485,
+      "tpr_co60": 0.572,
+      "cavity_length_mm": 22.7,
+      "reference_class": true,
+      "similar_to": "ptw_30012",
+      "note": "Not in TRS-398 Rev.1 Table 16; kQ from the Monte Carlo fit of Alissa et al. 2022 (Physica Medica 94:17-23), which uses the Rev.1 functional form. Resin-impregnated graphite wall 0.43 mm, Al electrode, cavity 22.7 mm long, 3.05 mm radius."
+    },
+    {
+      "id": "snc_125c",
+      "name": "Sun Nuclear SNC125c",
+      "manufacturer": "Sun Nuclear",
+      "model": "SNC125c",
+      "aliases": ["SNC 125c", "SNC-125c", "SNC125", "SNC 125", "125c"],
+      "a": 1.097,
+      "b": -0.09749,
+      "tpr_co60": 0.572,
+      "cavity_length_mm": 7.05,
+      "reference_class": true,
+      "similar_to": "iba_cc13",
+      "note": "Not in TRS-398 Rev.1 Table 16; kQ from the Monte Carlo fit of Alissa et al. 2022 (Physica Medica 94:17-23), which uses the Rev.1 functional form. Graphite wall 0.25 mm, Al electrode, cavity 7.05 mm long, 2.375 mm radius. Check the chamber against the Rev.1 reference-class criteria."
+    }
+  ]
+}

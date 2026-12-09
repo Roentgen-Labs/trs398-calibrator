@@ -90,7 +90,7 @@ def test_interactive_wizard():
         "y", "0.668", "SSD", "",           # TPR known, value, setup, SSD default 100
         "fc65",                             # ambiguous chamber -> choose from list
         "1",
-        "nC", "0.0481", "y", "", "", "", "+",
+        "nC", "", "0.0481", "y", "", "", "", "+",  # unit, N_D,w unit (Gy), N_D,w, 60Co, T0, P0, k_elec, polarity
         "16.20 16.21", "100", "21.5", "kPa", "100.9", "",
         "16.215",                           # opposite polarity
         "300", "100", "16.08", "pulsed",

@@ -11,10 +11,14 @@ You give it the linac beam quality, your chamber and its N<sub>D,w</sub> certifi
 readings and the room conditions. It works through the Rev.1 worksheet: k<sub>TP</sub>, k<sub>pol</sub>,
 k<sub>s</sub>, the new FFF volume-averaging correction k<sub>vol</sub>, the consensus k<sub>Q,Q0</sub>, and
 then D<sub>w,Q</sub> at z<sub>ref</sub> and z<sub>max</sub>. It checks the inputs as it goes and produces
-a printable worksheet.
+a **PDF worksheet with every meter reading**, ready to sign.
 
-It runs as a **Python library** (no dependencies), a **command-line tool** (guided wizard or input file)
-and a **Streamlit web app**.
+It runs as a **desktop app**, a **command-line tool** (guided wizard or input file), a **Streamlit web app**
+and a **Python library**. The core, the desktop app and the PDF writer use only the Python standard library.
+
+| Desktop app | PDF worksheet |
+|---|---|
+| ![Desktop app](docs/images/desktop-app.png) | ![PDF worksheet, page 1](docs/images/pdf-worksheet.png) |
 
 > [!IMPORTANT]
 > This is not a medical device. The data were transcribed and cross-checked carefully (see
@@ -51,9 +55,21 @@ python -m venv .venv && . .venv/bin/activate      # Windows: .venv\Scripts\activ
 pip install -e ".[app,dev]"
 ```
 
-The core library and CLI need only Python 3.11+. Streamlit is needed only for the web app.
+The core library, the CLI, the desktop app and the PDF export need only Python 3.11+ (on Linux the desktop
+app also needs the `python3-tk` package). Streamlit is needed only for the web app.
 
 ## Quick start
+
+### Desktop app
+
+```console
+$ trs398 gui                      # or: trs398-gui, or: trs398 gui my_inputs.toml
+```
+
+The form follows the Rev.1 worksheet in four tabs: beam & set-up, chamber & electrometer, readings, and
+dose & options. The readings tab has a grid for M1 at +V1, M2 at −V1 and M3 at V2, and up to five temperature
+and pressure readings, which are averaged. Results, every correction factor and the findings update as you
+type. **Export PDF…** writes the signed-off worksheet. Inputs open from and save to TOML/JSON.
 
 ### Guided wizard
 
@@ -69,7 +85,7 @@ mmHg, and catches the usual slips (hPa typed as kPa, TMR typed as a percentage, 
 
 ```console
 $ trs398 example > linac1_6MV.toml        # edit it with your measurements
-$ trs398 calibrate -i linac1_6MV.toml --html linac1_6MV.html --json linac1_6MV.json
+$ trs398 calibrate -i linac1_6MV.toml --pdf linac1_6MV.pdf --json linac1_6MV.json
 ```
 
 ```text
@@ -92,8 +108,13 @@ $ trs398 calibrate -i linac1_6MV.toml --html linac1_6MV.html --json linac1_6MV.j
   Deviation from expected 1 cGy/MU              +0.01%  (tolerance +/-2%)
 ```
 
-`examples/` holds a 6 MV SSD example and a 10 MV FFF isocentric (SAD) example. `--strict` makes the
-command exit with status 2 if any warning was raised, which is useful in scripts.
+`examples/` holds a 6 MV SSD example, a 10 MV FFF isocentric (SAD) example, and the Halcyon 6 MV FFF
+worksheet used for verification (below). `--strict` makes the command exit with status 2 if any warning was
+raised, which is useful in scripts. `--html` and `--markdown` write the worksheet in those formats.
+
+Input files accept N<sub>D,w</sub> in Gy, cGy or mGy per nC (`ndw_unit = "cGy/nC"`), lists of temperature and
+pressure readings (`temperature_c = [21.0, 20.0, 20.5]`), and P<sub>0</sub> in the pressure unit of the
+readings (`p0 = 1013.2`, `pressure_unit = "mbar"`).
 
 ### Single factors
 
@@ -118,7 +139,7 @@ $ trs398 app
 
 The app has four tabs:
 
-- **Worksheet:** live results, findings, and downloadable HTML/JSON reports and inputs.
+- **Worksheet:** live results, findings, and downloads: the PDF worksheet, HTML/JSON reports and the inputs.
 - **kQ explorer:** plots the Rev.1 curves against the 2000 values.
 - **Tools:** single-factor calculators.
 - **What changed in Rev.1:** a summary of the changes.
@@ -146,7 +167,8 @@ print(f"{result.dose_zmax_cgy_per_mu:.4f} cGy/MU", result.findings)
 get_chamber("FC65-G").kq(0.706)      # 0.9872
 ```
 
-`trs398.report.to_html(result)`, `to_markdown`, `to_text` and `to_json` render the worksheet.
+`trs398.report.to_pdf(result)` returns the PDF worksheet as bytes; `to_html`, `to_markdown`, `to_text` and
+`to_json` render the other formats.
 
 ## The formalism
 
@@ -182,17 +204,24 @@ The calculation raises a **warning** when:
 Implausible inputs raise an error with a hint: pressure in hPa, TMR in percent, TPR typed as a PDD, or a PDD
 given for an SAD set-up.
 
-## Chambers (Rev.1 Table 16)
+## Chambers
 
-Capintec PR-06C · Exradin A1SL, A12, A12S, A18, A19, A26, A28 · IBA CC13, CC25, FC23-C, FC65-G, FC65-P ·
-NE 2561/2611A, NE 2571 · PTW 30010, 30011, 30012, 30013, 31010, 31013, 31016 (PinPoint 3D), 31021 (Semiflex 3D).
+**Rev.1 Table 16:** Capintec PR-06C · Exradin A1SL, A12, A12S, A18, A19, A26, A28 · IBA CC13, CC25, FC23-C,
+FC65-G, FC65-P · NE 2561/2611A, NE 2571 · PTW 30010, 30011, 30012, 30013, 31010, 31013, 31016 (PinPoint 3D),
+31021 (Semiflex 3D).
 
-`trs398 chambers` lists them with their fit parameters. Look-up accepts model numbers and older names such as
-`30006`, `IC70` or `2611`.
+**Not in Rev.1:** Sun Nuclear **SNC600c** and **SNC125c**. Their k<sub>Q</sub> comes from the Monte Carlo fits of
+[Alissa et al., Phys. Med. 94 (2022) 17–23](https://doi.org/10.1016/j.ejmp.2021.12.012). Those fits use the same
+functional form and ICRU 90 data, and agree with the similar PTW 30012 within 0.002. The worksheet labels these
+values as outside the code of practice and prints the PTW 30012 / IBA CC13 value beside them as a cross-check.
+For any other chamber, enter k<sub>Q,Q0</sub> directly (`kq_override`, `kq_source`).
+
+`trs398 chambers` lists all of them with their fit parameters. Look-up accepts model numbers and older names
+such as `30006`, `IC70`, `2611` or `600c`.
 
 ## Validation
 
-`pytest` runs 137 tests. Among them:
+`pytest` runs 176 tests. Among them:
 
 - Eq. (34) with the bundled a, b reproduces **all 322 tabulated k<sub>Q</sub> values** (23 chambers × 14 TPR
   columns of the consensus data set) to rounding.
@@ -200,7 +229,23 @@ NE 2561/2611A, NE 2571 · PTW 30010, 30011, 30012, 30013, 31010, 31013, 31016 (P
 - The k<sub>vol</sub> formula agrees with the generic Table 11 to within 0.001.
 - The Table 17 budget adds in quadrature to 1.0 %.
 - Full worksheets are checked against independent hand calculations.
-- The CLI, the wizard and the reports are tested.
+- The CLI, the wizard, the desktop app, the reports and the PDF structure are tested.
+
+### Verified against a clinical worksheet
+
+A hospital's Halcyon 6 MV FFF worksheet (SNC600c, N<sub>D,w</sub> 5.168 cGy/nC, three readings at +300 V, −300 V
+and +100 V, three temperature and pressure readings) is reproduced in `examples/halcyon_6FFF_SSD.toml` and
+`tests/test_halcyon.py`:
+
+| | Worksheet | trs398 |
+|---|---|---|
+| Mean readings (nC) | 11.933 / 11.930 / 11.768 | 11.933 / 11.930 / 11.768 |
+| k<sub>TP</sub> | 1.0225973 | 1.0225976 (273.15 K; 1.0225973 with the 273.2 K of the 2000 edition) |
+| k<sub>Q,Q0</sub> | 0.9964 (TRS-398 2000, PTW 30013 Farmer row) | 0.9974 (SNC600c, Alissa et al. 2022) |
+| D<sub>w</sub>(z<sub>max</sub>), method of the worksheet | — | 1.0043 cGy/MU |
+| D<sub>w</sub>(z<sub>max</sub>), Rev.1 incl. k<sub>vol</sub> = 1.0012 | — | 1.0065 cGy/MU (+0.22 %) |
+
+See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for the details.
 
 ## Scope
 
@@ -216,7 +261,7 @@ The scope is high-energy photon beams (Chapter 6), with a ⁶⁰Co or photon-bea
 This project is a ground-up rewrite of an early learning script. That script walked through the TRS-398
 (2000) 6 MV worksheet with `input()` prompts and looked chambers up in a hand-typed Table 14. The idea is the
 same: from the readings, through every correction, to cGy/MU at z<sub>max</sub>. The data are now Rev.1, and
-the rewrite adds validation, tests, reports and a web interface.
+the rewrite adds validation, tests, PDF reports, a desktop app and a web interface.
 
 ## License
 

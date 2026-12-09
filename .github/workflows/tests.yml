@@ -26,9 +26,14 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e ".[dev]"
+      - name: Test (Linux, virtual display for the Tk tests)
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python -m pytest -q
       - name: Test
+        if: runner.os != 'Linux'
         run: python -m pytest -q
       - name: Example calibrations
         run: |
           trs398 calibrate -i examples/6MV_SSD.toml --strict -q
-          trs398 calibrate -i examples/10MV_FFF_SAD.toml -q
+          trs398 calibrate -i examples/10MV_FFF_SAD.toml -q --pdf fff.pdf
+          trs398 calibrate -i examples/halcyon_6FFF_SSD.toml --strict -q --pdf halcyon.pdf

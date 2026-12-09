@@ -24,6 +24,11 @@ def photon_kq() -> dict:
     return load("photon_kq_rev1")
 
 
+def photon_kq_supplementary() -> dict:
+    """Chambers not in Rev.1 Table 16, with published kQ fits in the Rev.1 form."""
+    return load("photon_kq_supplementary")
+
+
 def photon_kq_legacy() -> dict:
     """Superseded TRS-398 (2000) Table 14 values, kept for comparison."""
     return load("photon_kq_2000_legacy")

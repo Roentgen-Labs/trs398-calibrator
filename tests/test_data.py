@@ -4,7 +4,7 @@ import math
 
 import pytest
 
-from trs398 import all_chambers, data, get_chamber, k_vol_fff
+from trs398 import all_chambers, data, get_chamber, k_vol_fff, rev1_chambers
 
 # Rev.1 Table 16 rows for the PTW chambers, transcribed independently from the published table
 # (TPR20,10 = 0.56, 0.59, 0.62, 0.65, 0.68, 0.70, 0.72, 0.74, 0.76, 0.78, 0.80, 0.82).
@@ -20,13 +20,13 @@ REV1_TABLE16_PTW = {
 
 
 def test_23_chamber_types_with_unique_ids():
-    chambers = all_chambers()
+    chambers = rev1_chambers()
     assert len(chambers) == 23
-    assert len({c.id for c in chambers}) == 23
+    assert len({c.id for c in all_chambers()}) == len(all_chambers())
     assert data.photon_kq()["tpr_columns"] == [0.56, 0.59, 0.62, 0.65, 0.68, 0.70, 0.72, 0.74, 0.76, 0.78, 0.80, 0.82]
 
 
-@pytest.mark.parametrize("chamber", all_chambers(), ids=lambda c: c.id)
+@pytest.mark.parametrize("chamber", rev1_chambers(), ids=lambda c: c.id)
 def test_fit_reproduces_table16(chamber):
     """Eq. (34) with the chamber's a, b must reproduce every tabulated value to rounding (4 decimals)."""
     for tpr, tabulated in zip(chamber.tpr_columns, chamber.kq_table):
@@ -35,7 +35,26 @@ def test_fit_reproduces_table16(chamber):
 
 @pytest.mark.parametrize("chamber", all_chambers(), ids=lambda c: c.id)
 def test_kq_is_unity_at_cobalt(chamber):
-    assert chamber.kq(0.57) == pytest.approx(1.0, abs=1e-12)
+    assert chamber.kq(chamber.tpr_co60) == pytest.approx(1.0, abs=1e-12)
+    assert chamber.kq(0.57) == pytest.approx(1.0, abs=1e-4)
+
+
+# Alissa et al., Phys. Med. 94 (2022) 17-23, Table 6 (Eq. 4) and Table 5 (cavity length).
+ALISSA_2022 = {"snc_600c": (1.068, -0.08485, 22.7, "ptw_30012"), "snc_125c": (1.097, -0.09749, 7.05, "iba_cc13")}
+
+
+@pytest.mark.parametrize("cid", ALISSA_2022)
+def test_supplementary_chambers_match_alissa_2022(cid):
+    a, b, length_mm, similar = ALISSA_2022[cid]
+    ch = get_chamber(cid)
+    assert (ch.a, ch.b, ch.tpr_co60) == (a, b, 0.572)
+    assert ch.cavity_length_cm == pytest.approx(length_mm / 10)
+    assert not ch.in_rev1 and not ch.has_table and ch.similar_to == similar
+    # the paper reports agreement with the similar chamber within the 95 % confidence interval
+    for tpr in (0.62, 0.68, 0.74, 0.80):
+        assert ch.kq(tpr) == pytest.approx(ch.similar_chamber().kq(tpr), abs=0.003)
+    with pytest.raises(ValueError, match="not in TRS-398 Rev.1"):
+        ch.kq_from_table(0.68)
 
 
 @pytest.mark.parametrize("name,row", REV1_TABLE16_PTW.items())

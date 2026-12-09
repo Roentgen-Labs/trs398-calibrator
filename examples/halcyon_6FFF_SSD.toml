@@ -1,0 +1,49 @@
+# TRS-398 Rev.1 example input: 6 MV FFF (Halcyon), SSD set-up, Sun Nuclear SNC600c chamber.
+# Readings from a clinical worksheet used to verify this program (institution and serial numbers removed).
+# Run:  trs398 calibrate -i examples/halcyon_6FFF_SSD.toml --pdf halcyon.pdf
+
+[unit]
+accelerator = "Halcyon"
+nominal_energy = "6 MV FFF"
+fff = true
+tpr2010 = 0.626          # "D20/10" on the worksheet
+setup = "SSD"
+distance_cm = 100.0
+field_size_cm = 10.0
+z_ref = 10.0
+nominal_dose_rate = 800  # MU/min
+phantom = "Water, 1D scanning phantom"
+date = "2024-07-27"
+
+[chamber]
+chamber = "SNC600c"      # not in Rev.1 Table 16: kQ from Alissa et al. 2022 (same functional form)
+electrometer = "Sun Nuclear PC Electrometer"
+ndw = 5.168
+ndw_unit = "cGy/nC"
+calibration_quality = "Co-60"
+calibration_date = "2022-03-16"
+t0_c = 20.0
+p0 = 1013.2              # in pressure_unit
+polarizing_voltage = 300
+user_polarity = "+"
+
+[readings]
+monitor_units = 100      # MU per reading (not shown on the worksheet; 100 MU assumed)
+readings = [11.935, 11.933, 11.932]    # M1 at +300 V
+temperature_c = [21.0, 20.0, 20.5]
+pressure = [992.5, 992.5, 992.5]
+pressure_unit = "mbar"   # applies to pressure and p0
+
+[polarity]
+readings_minus = [11.930, 11.930, 11.929]   # M2 at -300 V
+
+[recombination]
+v1 = 300
+v2 = 100
+readings_v2 = [11.768, 11.769, 11.766]      # M3 at +100 V
+beam_type = "pulsed"
+
+[dose_max]
+pdd_zref = 62.99         # percent, 10 x 10, SSD 100 cm
+expected_cgy_per_mu = 1.0
+tolerance_pct = 2.0

@@ -138,3 +138,63 @@ def test_to_dict_round_trip():
     d = cal.calculate().to_dict()
     assert d["code_of_practice"].startswith("IAEA TRS-398 Rev.1")
     assert d["results"]["kq"] == pytest.approx(cal.calculate().kq)
+
+
+# --- units and repeated environmental readings (1.1) -----------------------------------------
+
+
+@pytest.mark.parametrize("value,unit", [(0.0533, "Gy/nC"), (5.33, "cGy/nC"), (53.3, "mGy/nC")])
+def test_ndw_units_give_the_same_dose(value, unit):
+    r = PhotonCalibration(**{**BASE, "ndw": value, "ndw_unit": unit}).calculate()
+    assert r.ndw_gy == pytest.approx(0.0533)
+    assert r.dose_zmax_cgy_per_mu == pytest.approx(PhotonCalibration(**BASE).calculate().dose_zmax_cgy_per_mu)
+
+
+def test_ndw_unit_must_match_reading_unit_and_be_known():
+    with pytest.raises(ValueError, match="does not match reading_unit"):
+        PhotonCalibration(**{**BASE, "ndw_unit": "Gy/rdg"}).calculate()
+    with pytest.raises(ValueError, match="ndw_unit must look like"):
+        PhotonCalibration(**{**BASE, "ndw_unit": "Sv/nC"}).calculate()
+
+
+def test_wrong_ndw_unit_is_flagged():
+    r = PhotonCalibration(**{**BASE, "ndw": 5.33}).calculate()  # cGy/nC value entered as Gy/nC
+    assert any("check the unit of N_D,w" in f.message for f in r.warnings)
+
+
+def test_temperature_and_pressure_lists_are_averaged():
+    r = PhotonCalibration(**{**BASE, "temperature_c": [22.0, 22.8], "pressure_kpa": [100.60, 100.64]}).calculate()
+    assert r.temperature_c == pytest.approx(22.4) and r.pressure_kpa == pytest.approx(100.62)
+    assert r.k_tp == pytest.approx(PhotonCalibration(**BASE).calculate().k_tp)
+    assert any("Temperature readings span 0.8 C" in f.message and f.level == "info" for f in r.findings)
+    r = PhotonCalibration(**{**BASE, "temperature_c": [21.0, 23.5]}).calculate()
+    assert any("thermal equilibrium" in f.message for f in r.warnings)
+    with pytest.raises(ValueError, match="temperature 60"):
+        PhotonCalibration(**{**BASE, "temperature_c": [22.0, 60.0]}).calculate()
+    with pytest.raises(ValueError, match="looks like hPa"):
+        PhotonCalibration(**{**BASE, "pressure_kpa": [100.6, 1006.0]}).calculate()
+
+
+def test_from_dict_converts_pressure_lists_and_p0():
+    cal = PhotonCalibration.from_dict({**{k: v for k, v in BASE.items() if k != "pressure_kpa"},
+                                       "pressure": [1006.2, 1006.2], "p0": 1013.25, "pressure_unit": "hPa"})
+    assert cal.pressure_kpa == pytest.approx([100.62, 100.62]) and cal.p0_kpa == pytest.approx(101.325)
+    with pytest.raises(ValueError, match="needs 'pressure' or 'p0'"):
+        PhotonCalibration.from_dict({**BASE, "pressure_unit": "hPa"})
+    with pytest.raises(ValueError, match="P0 = 1013"):
+        PhotonCalibration(**{**BASE, "p0_kpa": 1013.25}).calculate()
+
+
+def test_kq_override_is_compared_with_the_fit():
+    r = PhotonCalibration(**{**BASE, "kq_override": 0.9964, "kq_source": "local"}).calculate()
+    assert r.kq == 0.9964 and r.kq_fit == pytest.approx(PhotonCalibration(**BASE).calculate().kq)
+    assert any("entered directly (0.9964) differs" in f.message for f in r.findings)
+
+
+def test_chamber_outside_rev1_is_noted_and_cross_checked():
+    r = PhotonCalibration(**{**BASE, "chamber": "SNC600c"}).calculate()
+    assert "Alissa et al. 2022" in r.kq_method and r.kq_table is None and r.kq_legacy_2000 is None
+    assert r.kq_similar[0] == "PTW 30012 Farmer"
+    assert any("Not in TRS-398 Rev.1 Table 16" in f.message and f.level == "info" for f in r.findings)
+    r = PhotonCalibration(**{**BASE, "chamber": "SNC600c", "tpr2010": 0.83}).calculate()
+    assert any("data behind the published fit" in f.message for f in r.warnings)

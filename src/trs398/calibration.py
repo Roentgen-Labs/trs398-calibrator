@@ -36,6 +36,10 @@ from .corrections import RecombinationResult, k_pol, k_s, k_tp, k_vol_fff
 
 Level = Literal["info", "warning"]
 _CO60_NAMES = {"co60", "co-60", "60co", "cobalt", "cobalt60", "cobalt-60", "60-co"}
+_NDW_DOSE_UNITS = {"gy": 1.0, "cgy": 0.01, "mgy": 0.001}
+#: spread of temperature / pressure readings worth mentioning, and worth a warning
+_T_RANGE_INFO, _T_RANGE_WARN = 0.5, 2.0  # degrees C
+_P_RANGE_INFO, _P_RANGE_WARN = 0.2, 0.5  # kPa
 
 
 @dataclass(frozen=True)
@@ -76,10 +80,11 @@ class PhotonCalibration:
     ndw: float  #: N_D,w,Q0 from the calibration certificate (Gy/nC or Gy/rdg)
     readings: float | Sequence[float]  #: readings at V1 and the user polarity
     monitor_units: float  #: MU delivered for each reading
-    temperature_c: float  #: air temperature in the chamber (degrees C)
-    pressure_kpa: float  #: air pressure (kPa)
+    temperature_c: float | Sequence[float]  #: air temperature (degrees C); several readings are averaged
+    pressure_kpa: float | Sequence[float]  #: air pressure (kPa); several readings are averaged
 
     # --- 1. treatment unit and reference conditions ---------------------------------------
+    institution: str = ""  #: printed in the report header
     accelerator: str = ""
     nominal_energy: str = ""  #: label only, e.g. "6 MV" or "10 MV FFF"
     fff: bool = False  #: flattening-filter-free beam (applies k_vol)
@@ -88,11 +93,14 @@ class PhotonCalibration:
     field_size_cm: float = C.REFERENCE_CONDITIONS["field_size_cm"]
     z_ref: float = C.REFERENCE_CONDITIONS["z_ref_g_cm2"]  #: g/cm^2
     nominal_dose_rate: float | None = None  #: MU/min
-    user: str = ""
+    phantom: str = ""  #: e.g. "water, 1D scanning tank"
+    user: str = ""  #: measured by
+    checked_by: str = ""
     date: str = ""
 
     # --- 2. chamber, electrometer and calibration -----------------------------------------
-    reading_unit: str = "nC"  #: "nC" or "rdg"; N_D,w is then in Gy/nC or Gy/rdg
+    reading_unit: str = "nC"  #: "nC" or "rdg"
+    ndw_unit: str = ""  #: unit of ``ndw``: "Gy/nC" (default), "cGy/nC" or "mGy/nC" (or per rdg)
     chamber_serial: str = ""
     electrometer: str = ""
     electrometer_serial: str = ""
@@ -145,7 +153,8 @@ class PhotonCalibration:
         """Build from a flat or one-level-nested mapping (e.g. parsed TOML/JSON).
 
         Section names are ignored, so ``{"beam": {"tpr2010": 0.67}}`` and ``{"tpr2010": 0.67}``
-        are equivalent. ``pressure`` + ``pressure_unit`` may be given instead of ``pressure_kpa``.
+        are equivalent. ``pressure`` (one value or a list) + ``pressure_unit`` may be given instead of
+        ``pressure_kpa``, and ``p0`` (in the same unit) instead of ``p0_kpa``.
         """
         from .units import pressure_to_kpa
 
@@ -160,12 +169,23 @@ class PhotonCalibration:
                 if key in flat:
                     raise ValueError(f"key {key!r} appears more than once")
                 flat[key] = value
+        unit = flat.pop("pressure_unit", None)
+        if unit is not None and "pressure" not in flat and "p0" not in flat:
+            raise ValueError("'pressure_unit' needs 'pressure' or 'p0'")
+
+        def to_kpa(value: Any) -> Any:
+            if isinstance(value, (list, tuple)):
+                return [pressure_to_kpa(v, unit or "kPa") for v in value]
+            return pressure_to_kpa(value, unit or "kPa")
+
         if "pressure" in flat:
             if "pressure_kpa" in flat:
                 raise ValueError("give either 'pressure' (+ 'pressure_unit') or 'pressure_kpa', not both")
-            flat["pressure_kpa"] = pressure_to_kpa(flat.pop("pressure"), flat.pop("pressure_unit", "kPa"))
-        elif "pressure_unit" in flat:
-            raise ValueError("'pressure_unit' needs 'pressure'")
+            flat["pressure_kpa"] = to_kpa(flat.pop("pressure"))
+        if "p0" in flat:
+            if "p0_kpa" in flat:
+                raise ValueError("give either 'p0' (+ 'pressure_unit') or 'p0_kpa', not both")
+            flat["p0_kpa"] = to_kpa(flat.pop("p0"))
         valid = {f.name for f in fields(cls)}
         unknown = sorted(set(flat) - valid)
         if unknown:
@@ -184,6 +204,29 @@ class PhotonCalibration:
         return d
 
     # ------------------------------------------------------------------------------------
+    def temperatures(self) -> list[float]:
+        """Every temperature reading (degrees C)."""
+        return _as_list(self.temperature_c) or []
+
+    def pressures_kpa(self) -> list[float]:
+        """Every pressure reading (kPa)."""
+        return _as_list(self.pressure_kpa) or []
+
+    def ndw_unit_label(self) -> str:
+        return self.ndw_unit.strip() or f"Gy/{self.reading_unit or 'nC'}"
+
+    def ndw_gy(self) -> float:
+        """N_D,w,Q0 in Gy per reading unit, whatever unit it was entered in."""
+        label = self.ndw_unit_label()
+        dose, _, per = label.partition("/")
+        factor = _NDW_DOSE_UNITS.get(dose.strip().lower())
+        if factor is None or not per.strip():
+            raise ValueError(f"ndw_unit must look like 'Gy/nC', 'cGy/nC' or 'mGy/nC', got {label!r}")
+        if per.strip().lower() != (self.reading_unit or "nC").strip().lower():
+            raise ValueError(f"ndw_unit {label!r} does not match reading_unit {self.reading_unit!r}")
+        return float(self.ndw) * factor
+
+    # ------------------------------------------------------------------------------------
     def calculate(self) -> "CalibrationResult":
         """Validate the inputs and compute every factor of the worksheet."""
         findings: list[Finding] = []
@@ -199,9 +242,11 @@ class PhotonCalibration:
 
         # 1. reference conditions --------------------------------------------------------
         tpr = float(self.tpr2010)
-        if not C.TPR_TABLE_MIN <= tpr <= C.TPR_TABLE_MAX:
-            warn(f"TPR20,10 = {tpr:.3f} is outside the range of Rev.1 Table 16 "
-                 f"({C.TPR_TABLE_MIN}-{C.TPR_TABLE_MAX}); kQ is extrapolated from the fit.")
+        lo, hi = chamber.fit_range
+        if self.kq_override is None and not lo <= tpr <= hi:
+            where = "Rev.1 Table 16" if chamber.in_rev1 else "the data behind the published fit"
+            warn(f"TPR20,10 = {tpr:.3f} is outside the range of {where} ({lo:g}-{hi:g}); "
+                 "kQ is extrapolated from the fit.")
         if self.fff and tpr > C.FFF_TPR_UPPER:
             warn("Rev.1 covers FFF beams up to 10 MV; for higher-energy FFF beams see IAEA TRS-483.")
         if not math.isclose(self.field_size_cm, C.REFERENCE_CONDITIONS["field_size_cm"]):
@@ -212,6 +257,8 @@ class PhotonCalibration:
             warn(f"SSD {self.distance_cm:g} cm differs from the 100 cm reference distance (Table 15).")
         if not chamber.reference_class:
             warn(f"{chamber.name}: {chamber.note}")
+        elif not chamber.in_rev1 and self.kq_override is None:
+            info(f"{chamber.name}: {chamber.note} Confirm that this source is accepted by your local protocol.")
 
         # 3. readings ----------------------------------------------------------------------
         readings = _as_list(self.readings)
@@ -221,10 +268,25 @@ class PhotonCalibration:
             warn(f"Spread of repeated readings is {rel_sd * 100:.2f}% (1 SD); check stability and set-up.")
         m_per_mu = m_raw / self.monitor_units
 
-        ktp = k_tp(self.temperature_c, self.pressure_kpa, self.t0_c, self.p0_kpa)
-        if not 15.0 <= self.temperature_c <= 30.0:
-            warn(f"Temperature {self.temperature_c:g} C is unusual for a treatment room; "
+        temps, pressures = self.temperatures(), self.pressures_kpa()
+        t_mean, p_mean = _mean(temps), _mean(pressures)
+        ktp = k_tp(t_mean, p_mean, self.t0_c, self.p0_kpa)
+        if not 15.0 <= t_mean <= 30.0:
+            warn(f"Temperature {t_mean:g} C is unusual for a treatment room; "
                  "make sure the phantom and chamber are in thermal equilibrium.")
+        t_range = max(temps) - min(temps)
+        if t_range > _T_RANGE_WARN:
+            warn(f"Temperature readings span {t_range:.1f} C; the chamber may not have been in thermal "
+                 "equilibrium. Consider correcting each reading set with its own k_TP.")
+        elif t_range > _T_RANGE_INFO:
+            info(f"Temperature readings span {t_range:.1f} C; k_TP uses their mean, {t_mean:.2f} C "
+                 f"(each 1 C changes k_TP by about 0.34%).")
+        p_range = max(pressures) - min(pressures)
+        if p_range > _P_RANGE_WARN:
+            warn(f"Pressure readings span {p_range:.2f} kPa; check the barometer and consider correcting "
+                 "each reading set separately.")
+        elif p_range > _P_RANGE_INFO:
+            info(f"Pressure readings span {p_range:.2f} kPa; k_TP uses their mean, {p_mean:.3f} kPa.")
         if self.humidity_pct is not None and not C.RH_MIN <= self.humidity_pct <= C.RH_MAX:
             warn(f"Relative humidity {self.humidity_pct:g}% is outside 20-80%; k_h = 1 may not hold.")
 
@@ -299,23 +361,38 @@ class PhotonCalibration:
         # 4. kQ and dose at z_ref -------------------------------------------------------------
         kq_table = None
         kq_legacy = None
+        kq_similar = None
         cal_tpr = self._calibration_tpr()
+
+        def kq_of(ch: Chamber) -> float:
+            k = ch.kq(tpr)
+            return k if cal_tpr is None else kq_q0_from_intermediate(k, ch.kq(cal_tpr))
+
+        kq_fit_value = kq_of(chamber)
+        fit_name = ("Rev.1 Eq. (34) fit" if chamber.in_rev1
+                    else "Alissa et al. 2022 fit in the Rev.1 Eq. (34) form (chamber not in Rev.1 Table 16)")
+        if cal_tpr is None:
+            if chamber.has_table and C.TPR_TABLE_MIN <= tpr <= C.TPR_TABLE_MAX:
+                kq_table = chamber.kq_from_table(tpr)
+            kq_legacy = chamber.legacy_kq_2000(tpr)
+        similar = chamber.similar_chamber()
+        if similar is not None:
+            kq_similar = (similar.name, kq_of(similar))
         if self.kq_override is not None:
             kq = float(self.kq_override)
             kq_method = f"entered directly ({self.kq_source})" if self.kq_source else "entered directly"
+            diff = (kq / kq_fit_value - 1.0) * 100.0
+            if abs(diff) >= 0.05:
+                info(f"kQ,Q0 entered directly ({kq:.4f}) differs by {diff:+.2f}% from the {fit_name} "
+                     f"for the {chamber.name} ({kq_fit_value:.4f}).")
+        elif cal_tpr is None:
+            kq = kq_fit_value
+            kq_method = f"{fit_name}, Q0 = 60Co"
         else:
-            kq_co = chamber.kq(tpr)
-            if C.TPR_TABLE_MIN <= tpr <= C.TPR_TABLE_MAX:
-                kq_table = chamber.kq_from_table(tpr)
-            if cal_tpr is None:
-                kq = kq_co
-                kq_method = "Rev.1 Eq. (34) fit, Q0 = 60Co"
-                kq_legacy = chamber.legacy_kq_2000(tpr)
-            else:
-                kq = kq_q0_from_intermediate(kq_co, chamber.kq(cal_tpr))
-                kq_method = f"Rev.1 Eq. (34) fit, kQ,Co / kQ0,Co with Q0 = TPR20,10 {cal_tpr:.3f}"
-                kq_table = None
-        dose_zref = m_q * self.ndw * kq
+            kq = kq_fit_value
+            kq_method = f"{fit_name}, kQ,Co / kQ0,Co with Q0 = TPR20,10 {cal_tpr:.3f}"
+        ndw_gy = self.ndw_gy()
+        dose_zref = m_q * ndw_gy * kq
 
         # 5. dose at z_max --------------------------------------------------------------------
         dose_zmax = None
@@ -328,16 +405,22 @@ class PhotonCalibration:
 
         deviation = None
         if dose_zmax is not None and self.expected_cgy_per_mu:
-            deviation = (dose_zmax * 100.0 / self.expected_cgy_per_mu - 1.0) * 100.0
+            ratio = dose_zmax * 100.0 / self.expected_cgy_per_mu
+            deviation = (ratio - 1.0) * 100.0
             if abs(deviation) > self.tolerance_pct:
                 warn(f"Output differs from the expected {self.expected_cgy_per_mu:g} cGy/MU by "
                      f"{deviation:+.2f}%, outside the {self.tolerance_pct:g}% tolerance.")
+            if ratio > 20.0 or ratio < 0.05:
+                warn(f"The dose is {ratio:.3g} times the expected output: check the unit of N_D,w "
+                     f"(entered as {self.ndw:g} {self.ndw_unit_label()}) and the monitor units.")
 
         return CalibrationResult(
             inputs=self, chamber=chamber, m_raw=m_raw, m_raw_rel_sd=rel_sd, m_per_mu=m_per_mu,
+            temperature_c=t_mean, pressure_kpa=p_mean, ndw_gy=ndw_gy,
             k_elec=self.k_elec, k_tp=ktp, k_pol=kpol, k_pol_user=kpol_user, k_s=ks, k_vol=kvol,
             recombination=recomb, cavity_length_cm=length, sdd_cm=sdd, m_q=m_q,
             kq=kq, kq_method=kq_method, kq_table=kq_table, kq_legacy_2000=kq_legacy,
+            kq_fit=kq_fit_value, kq_similar=kq_similar,
             dose_zref_gy_per_mu=dose_zref, dose_zmax_gy_per_mu=dose_zmax,
             deviation_pct=deviation, findings=findings,
         )
@@ -371,13 +454,24 @@ class PhotonCalibration:
             raise ValueError("at least one reading is required")
         if any(r == 0 for r in readings):
             raise ValueError("readings must be non-zero")
-        if not 60.0 <= self.pressure_kpa <= 115.0:
-            if 600.0 <= self.pressure_kpa <= 1150.0:
-                raise ValueError(f"pressure {self.pressure_kpa} looks like hPa/mbar; give it in kPa "
-                                 f"({self.pressure_kpa / 10:.2f} kPa) or set pressure_unit")
-            raise ValueError(f"pressure {self.pressure_kpa} kPa is not plausible")
-        if not 0.0 <= self.temperature_c <= 50.0:
-            raise ValueError(f"temperature {self.temperature_c} is not plausible in degrees C")
+        pressures, temps = self.pressures_kpa(), self.temperatures()
+        if not pressures:
+            raise ValueError("at least one pressure reading is required")
+        if not temps:
+            raise ValueError("at least one temperature reading is required")
+        for p in pressures:
+            if not 60.0 <= p <= 115.0:
+                if 600.0 <= p <= 1150.0:
+                    raise ValueError(f"pressure {p:g} looks like hPa/mbar; give it in kPa "
+                                     f"({p / 10:.2f} kPa) or set pressure_unit")
+                raise ValueError(f"pressure {p:g} kPa is not plausible")
+        for t in temps:
+            if not 0.0 <= t <= 50.0:
+                raise ValueError(f"temperature {t:g} is not plausible in degrees C")
+        if not 60.0 <= self.p0_kpa <= 115.0:
+            raise ValueError(f"reference pressure P0 = {self.p0_kpa:g} kPa is not plausible "
+                             "(use p0 + pressure_unit for hPa/mbar)")
+        self.ndw_gy()  # checks ndw_unit
         if self.setup not in ("SSD", "SAD"):
             raise ValueError("setup must be 'SSD' or 'SAD'")
         if self.user_polarity not in ("+", "-"):
@@ -413,6 +507,9 @@ class CalibrationResult:
     m_raw: float  #: mean raw reading at V1, user polarity
     m_raw_rel_sd: float
     m_per_mu: float  #: M1 = mean reading / MU
+    temperature_c: float  #: mean temperature used for k_TP
+    pressure_kpa: float  #: mean pressure used for k_TP
+    ndw_gy: float  #: N_D,w,Q0 in Gy per reading unit
     k_elec: float
     k_tp: float
     k_pol: float
@@ -430,6 +527,8 @@ class CalibrationResult:
     dose_zref_gy_per_mu: float
     dose_zmax_gy_per_mu: float | None
     deviation_pct: float | None
+    kq_fit: float | None = None  #: fit value for the chamber (differs from ``kq`` only if kQ was entered)
+    kq_similar: tuple[str, float] | None = None  #: (name, kQ) of the most similar Rev.1 chamber
     findings: list[Finding] = field(default_factory=list)
 
     @property
@@ -460,10 +559,15 @@ class CalibrationResult:
             "inputs": self.inputs.to_dict(),
             "chamber": {
                 "id": self.chamber.id, "name": self.chamber.name, "a": self.chamber.a, "b": self.chamber.b,
-                "reference_class": self.chamber.reference_class,
+                "tpr_co60": self.chamber.tpr_co60, "reference_class": self.chamber.reference_class,
+                "in_rev1_table16": self.chamber.in_rev1, "kq_source": self.chamber.source,
             },
             "results": {
                 "m_raw": self.m_raw, "m_raw_rel_sd": self.m_raw_rel_sd, "m_per_mu": self.m_per_mu,
+                "temperature_c": self.temperature_c, "pressure_kpa": self.pressure_kpa, "ndw_gy": self.ndw_gy,
+                "kq_fit": self.kq_fit,
+                "kq_similar_chamber": None if self.kq_similar is None else {
+                    "name": self.kq_similar[0], "kq": self.kq_similar[1]},
                 "k_elec": self.k_elec, "k_tp": self.k_tp, "k_pol": self.k_pol, "k_pol_user": self.k_pol_user,
                 "k_s": self.k_s, "recombination": rec, "k_vol": self.k_vol,
                 "cavity_length_cm": self.cavity_length_cm, "sdd_cm": self.sdd_cm, "m_q": self.m_q,

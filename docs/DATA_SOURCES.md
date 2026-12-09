@@ -35,6 +35,46 @@ of Practice for Dosimetry Based on Standards of Absorbed Dose to Water*, Technic
 **Still to confirm against the official PDF:** the non-PTW rows of Table 16 (they come from the same
 consensus data set, so agreement is expected), and any errata issued after publication.
 
+## `photon_kq_supplementary.json` — chambers that are **not** in Rev.1 Table 16
+
+TRS-398 Rev.1 tabulates 23 chamber types. The Sun Nuclear SNC600c and SNC125c are widely used but are not among
+them. For these two chambers the calculator uses the Monte Carlo fits of
+
+> Alissa M, Zink K, Tessier F, Schoenfeld AA, Czarnecki D. *Monte Carlo calculated beam quality correction
+> factors for two cylindrical ionization chambers in photon beams.* Physica Medica **94** (2022) 17–23.
+> https://doi.org/10.1016/j.ejmp.2021.12.012
+
+| Item | Value | Where in the paper |
+|---|---|---|
+| Fit function | `kQ = [1 + exp((a − 0.572)/b)] / [1 + exp((a − TPR)/b)]`: the Andreo et al. 2020 / Rev.1 Eq. (34) form, set to 1 at TPR<sub>20,10</sub> = 0.572 instead of 0.57 (difference at 0.57: 0.007 %) | Eq. (4) |
+| SNC600c | a = 1.068, b = −0.08485 | Table 6 |
+| SNC125c | a = 1.097, b = −0.09749 | Table 6 |
+| Cavity length (for k<sub>vol</sub>) | SNC600c 22.7 mm (radius 3.05 mm); SNC125c 7.05 mm (radius 2.375 mm) | Table 5 |
+| Data range | TPR<sub>20,10</sub> 0.62–0.81 (4–25 MV sources) | Tables 3–4 |
+
+The study used EGSnrc with ICRU Report 90 key data and was computed independently at THM and NRC. Its kQ
+follow the TRS-398 convention: reference point on the chamber axis, no shift. The authors report agreement
+within the 95 % confidence interval with published data for the similar PTW 30012 (SNC600c) and IBA CC13 /
+Exradin A1SL (SNC125c) chambers. The calculator shows the Rev.1 kQ of PTW 30012 (or CC13) next to the SNC value
+as a cross-check; between TPR<sub>20,10</sub> 0.62 and 0.80 they agree within 0.002.
+
+These values are **not part of the IAEA code of practice**. The worksheet says so, and the user decides
+whether they are acceptable under the local protocol. Any other k<sub>Q,Q0</sub> can be entered with
+`kq_override` and `kq_source`.
+
+## Verification against a clinical worksheet (Halcyon 6 MV FFF, SNC600c)
+
+`examples/halcyon_6FFF_SSD.toml` holds the readings of a hospital worksheet (institution and serial numbers
+removed); `tests/test_halcyon.py` checks them:
+
+| Quantity | Worksheet | trs398 | Comment |
+|---|---|---|---|
+| Averages M1 / M2 / M3 (nC) | 11.933 / 11.930 / 11.768 | 11.9333 / 11.9297 / 11.7677 | identical |
+| k<sub>TP</sub> (T 20.5 °C, P 992.5 mbar, P<sub>0</sub> 1013.2 mbar) | 1.0225973 | 1.0225976 | the worksheet uses 273.2 K (2000 edition); with 273.2 the program gives 1.0225973 exactly |
+| k<sub>Q,Q0</sub> at TPR<sub>20,10</sub> 0.626 | 0.9964 | 0.9974 | 0.9964 is the TRS-398 (2000) Table 14 value for the PTW 30013/30010 Farmer; 0.9974 is the SNC600c fit of Alissa et al. 2022 |
+| D<sub>w</sub>(z<sub>max</sub>), worksheet method (kQ 0.9964, no k<sub>vol</sub>) | not shown in the screenshot | 1.0043 cGy/MU | 100 MU per reading assumed |
+| D<sub>w</sub>(z<sub>max</sub>), Rev.1 (kQ 0.9974, k<sub>vol</sub> 1.0012) | — | 1.0065 cGy/MU | +0.22 %: +0.10 % from kQ, +0.12 % from k<sub>vol</sub> |
+
 ## `recombination_rev1.json` — two-voltage coefficients (Rev.1 Table 10)
 
 The Rev.1 worksheet, section 3(d), computes k<sub>s</sub> = a<sub>0</sub> + a<sub>1</sub>(M<sub>1</sub>/M<sub>2</sub>) +
@@ -74,7 +114,7 @@ calculation.
 
 | Quantity | Expression | Reference |
 |---|---|---|
-| k<sub>TP</sub> | (273.15 + T)/(273.15 + T<sub>0</sub>) · P<sub>0</sub>/P | Rev.1 worksheet 3(a) |
+| k<sub>TP</sub> | (273.15 + T)/(273.15 + T<sub>0</sub>) · P<sub>0</sub>/P, with T and P the means of all readings | Rev.1 worksheet 3(a) |
 | k<sub>pol</sub> | (\|M<sub>+</sub>\| + \|M<sub>−</sub>\|)/(2M) | Rev.1 worksheet 3(c) |
 | k<sub>Q,Q0</sub> with a photon calibration beam | k<sub>Q,Co</sub>/k<sub>Q0,Co</sub> | Rev.1 Chapter 3 (intermediate quality) |
 | TPR<sub>20,10</sub> from PDD<sub>20,10</sub> | 1.2661 PDD<sub>20,10</sub> − 0.0595 | TRS-398 (2000); informative only |

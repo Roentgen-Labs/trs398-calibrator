@@ -225,7 +225,8 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
     chamber = p.chamber()
     p.say(f"  -> {chamber.name}" + ("" if chamber.reference_class else f"  (note: {chamber.note})"))
     unit = p.choose("Reading unit", ["nC", "rdg"], "nC")
-    ndw = p.ask(f"N_D,w,Q0 from the certificate (Gy/{unit})", float, check=pos)
+    dose_unit = p.choose("Unit of N_D,w,Q0 on the certificate", ["Gy", "cGy", "mGy"], "Gy")
+    ndw = p.ask(f"N_D,w,Q0 from the certificate ({dose_unit}/{unit})", float, check=pos)
     cal_q: Any = "Co-60"
     if not p.yes("Calibrated in 60Co?", default=True):
         cal_q = p.ask("TPR20,10 of the calibration beam", float, check=lambda v: None if 0.55 <= v <= 0.85 else "Expected 0.55-0.85")
@@ -266,7 +267,7 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
         tpr2010=tpr, chamber=chamber, ndw=ndw, readings=readings, monitor_units=mu,
         temperature_c=temp, pressure_kpa=press, accelerator=accelerator, nominal_energy=energy,
         fff=fff, setup=setup, distance_cm=distance, reading_unit=unit, calibration_quality=cal_q,
-        t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity, humidity_pct=rh,
+        t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity, humidity_pct=rh, ndw_unit=f"{dose_unit}/{unit}",
         readings_plus=readings_plus, readings_minus=readings_minus,
         v1=v1, v2=v2, readings_v2=rv2, beam_type=beam_type, cavity_length_cm=cavity,
         pdd_zref=pdd, tmr_zref=tmr, expected_cgy_per_mu=expected,
@@ -286,6 +287,9 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
         if path:
             Path(path).write_text(render(result), encoding="utf-8")
             print(f"wrote {path}", file=sys.stderr)
+    if args.pdf:
+        Path(args.pdf).write_bytes(report.to_pdf(result))
+        print(f"wrote {args.pdf}", file=sys.stderr)
     if args.save_input:
         Path(args.save_input).write_text(json.dumps(cal.to_dict(), indent=2, default=str), encoding="utf-8")
         print(f"wrote {args.save_input}", file=sys.stderr)
@@ -304,10 +308,12 @@ def cmd_chambers(args: argparse.Namespace) -> int:
     print("-" * len(head))
     for ch in chambers:
         length = f"{ch.cavity_length_cm:5.2f}" if ch.cavity_length_cm else "    -"
-        flag = "" if ch.reference_class else "  *"
+        flag = ("" if ch.reference_class else "  *") + ("" if ch.in_rev1 else "  +")
         print(f"{ch.name:34s} {ch.a:8.5f} {ch.b:9.5f} " + " ".join(f"{ch.kq(t):6.4f}" for t in tprs) + f"  {length}{flag}")
     if any(not ch.reference_class for ch in chambers):
         print("\n* not (yet) shown to be reference class - see notes with `trs398 kq <chamber> <tpr>`")
+    if any(not ch.in_rev1 for ch in chambers):
+        print("+ not in TRS-398 Rev.1 Table 16: published fit in the same form (Alissa et al. 2022)")
     return 0
 
 
@@ -315,11 +321,19 @@ def cmd_kq(args: argparse.Namespace) -> int:
     ch = get_chamber(args.chamber)
     kq = ch.kq(args.tpr)
     print(f"{ch.name}   TPR20,10 = {args.tpr:.3f}")
-    print(f"  kQ,Q0 (Q0 = 60Co), Rev.1 Eq. (34) fit : {kq:.4f}   (a = {ch.a}, b = {ch.b})")
-    if ch.tpr_columns[0] <= args.tpr <= ch.tpr_columns[-1]:
-        print(f"  Rev.1 Table 16, linear interpolation : {ch.kq_from_table(args.tpr):.4f}")
+    if ch.in_rev1:
+        print(f"  kQ,Q0 (Q0 = 60Co), Rev.1 Eq. (34) fit : {kq:.4f}   (a = {ch.a}, b = {ch.b})")
     else:
-        print("  (outside Rev.1 Table 16 range 0.56-0.82: fit extrapolated)")
+        print(f"  kQ,Q0 (Q0 = 60Co), published fit      : {kq:.4f}   (a = {ch.a}, b = {ch.b}, unity at {ch.tpr_co60})")
+        print(f"  Source: {ch.source} (not in TRS-398 Rev.1 Table 16)")
+    lo, hi = ch.fit_range
+    if ch.has_table and lo <= args.tpr <= hi:
+        print(f"  Rev.1 Table 16, linear interpolation : {ch.kq_from_table(args.tpr):.4f}")
+    elif not lo <= args.tpr <= hi:
+        print(f"  (outside the data range {lo:g}-{hi:g}: fit extrapolated)")
+    similar = ch.similar_chamber()
+    if similar is not None:
+        print(f"  Similar Rev.1 chamber ({similar.name}): {similar.kq(args.tpr):.4f}")
     legacy = ch.legacy_kq_2000(args.tpr)
     if legacy is not None:
         print(f"  TRS-398 (2000) Table 14 [superseded]  : {legacy:.4f}   -> Dw changes by {(kq / legacy - 1) * 100:+.2f}%")
@@ -386,6 +400,12 @@ def cmd_example(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_gui(args: argparse.Namespace) -> int:
+    from .gui import main as gui_main
+
+    return gui_main([args.input] if args.input else [])
+
+
 def cmd_app(args: argparse.Namespace) -> int:
     import subprocess
 
@@ -405,6 +425,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("calibrate", help="full worksheet calculation (interactive, or from a TOML/JSON file)")
     s.add_argument("-i", "--input", help="input file (.toml or .json); omit for the interactive wizard")
+    s.add_argument("--pdf", help="write a printable PDF worksheet with every reading")
     s.add_argument("--html", help="write a printable HTML worksheet")
     s.add_argument("--markdown", help="write a Markdown report")
     s.add_argument("--json", help="write all results as JSON")
@@ -474,6 +495,10 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("example", help="print an example input file")
     s.add_argument("--fff", action="store_true", help="FFF / SAD example")
     s.set_defaults(func=cmd_example)
+
+    s = sub.add_parser("gui", help="open the desktop app (Tkinter)")
+    s.add_argument("input", nargs="?", help="TOML/JSON input file to open")
+    s.set_defaults(func=cmd_gui)
 
     s = sub.add_parser("app", help="launch the Streamlit web app")
     s.add_argument("streamlit_args", nargs=argparse.REMAINDER)
