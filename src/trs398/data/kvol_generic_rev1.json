@@ -1,0 +1,61 @@
+{
+  "title": "Generic volume averaging correction factors k_vol in FFF beams of clinical accelerators",
+  "source": "IAEA TRS-398 Rev.1 (2024), Table 11 (Section 4.4.3.5). Worksheet formula: k_vol = 1 + (0.0062 Q - 0.0036) (100/SDD)^2 L^2.",
+  "tpr_columns": [
+    0.6,
+    0.63,
+    0.66,
+    0.69,
+    0.72,
+    0.75
+  ],
+  "cavity_length_cm": [
+    0.5,
+    1.0,
+    1.5,
+    2.0,
+    2.5
+  ],
+  "values": [
+    [
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0,
+      1.0
+    ],
+    [
+      1.0,
+      1.0,
+      1.0,
+      1.001,
+      1.001,
+      1.001
+    ],
+    [
+      1.0,
+      1.001,
+      1.001,
+      1.001,
+      1.002,
+      1.002
+    ],
+    [
+      1.0,
+      1.001,
+      1.002,
+      1.002,
+      1.003,
+      1.004
+    ],
+    [
+      1.001,
+      1.002,
+      1.003,
+      1.004,
+      1.005,
+      1.006
+    ]
+  ]
+}

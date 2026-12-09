@@ -1,0 +1,52 @@
+{
+  "title": "Estimated relative standard uncertainty of Dw,Q at the reference depth in water for a high-energy photon beam, chamber calibrated in 60Co",
+  "source": "IAEA TRS-398 Rev.1 (2024), Table 17.",
+  "steps": [
+    {
+      "step": "Step 1: standards laboratory",
+      "components": [
+        [
+          "N_D,w calibration of secondary standard at PSDL",
+          0.5
+        ],
+        [
+          "Long term stability of secondary standard",
+          0.1
+        ],
+        [
+          "N_D,w calibration of the user dosimeter at the standards laboratory",
+          0.4
+        ]
+      ],
+      "combined": 0.6
+    },
+    {
+      "step": "Step 2: user's high energy photon beam",
+      "components": [
+        [
+          "Long term stability of user dosimeter",
+          0.2
+        ],
+        [
+          "Establishment of reference conditions",
+          0.3
+        ],
+        [
+          "Dosimeter reading M_Q relative to beam monitor",
+          0.3
+        ],
+        [
+          "Correction for influence quantities k_i",
+          0.3
+        ],
+        [
+          "Beam quality factor k_Q",
+          0.6
+        ]
+      ],
+      "combined": 0.8
+    }
+  ],
+  "combined_total": 1.0,
+  "previous_edition_total": 1.5
+}

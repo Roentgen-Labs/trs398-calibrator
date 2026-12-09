@@ -1,0 +1,49 @@
+# TRS-398 Rev.1 high-energy photon calibration -- example input (6 MV, SSD set-up)
+# Run:  trs398 calibrate -i this_file.toml --html report.html
+
+[unit]
+accelerator = "Linac 1"
+nominal_energy = "6 MV"
+tpr2010 = 0.668
+setup = "SSD"            # "SSD" or "SAD"
+distance_cm = 100.0
+field_size_cm = 10.0
+z_ref = 10.0
+user = ""
+date = ""
+
+[chamber]
+chamber = "PTW 30013"    # model name, number or alias, e.g. "NE2571", "FC65-G", "30013"
+chamber_serial = ""
+electrometer = ""
+ndw = 5.330e-2           # N_D,w,Q0 in Gy/nC (Gy/rdg if reading_unit = "rdg")
+reading_unit = "nC"
+calibration_quality = "Co-60"   # or the TPR20,10 of the calibration photon beam
+t0_c = 20.0
+p0_kpa = 101.325
+user_polarity = "+"
+k_elec = 1.0
+
+[readings]
+readings = [12.421, 12.425, 12.423]   # at V1, user polarity
+monitor_units = 100
+temperature_c = 22.4
+pressure = 100.62
+pressure_unit = "kPa"    # kPa, hPa, mbar, mmHg ...
+humidity_pct = 45
+
+[polarity]
+readings_plus = [12.423]
+readings_minus = [12.437]
+
+[recombination]
+v1 = 300
+v2 = 100
+readings_v2 = [12.325]
+beam_type = "pulsed"     # "pulsed" or "pulsed-scanned"
+
+[dose_max]
+pdd_zref = 66.8          # percent, SSD set-up
+z_max = 1.5
+expected_cgy_per_mu = 1.0
+tolerance_pct = 2.0

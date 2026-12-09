@@ -1,0 +1,34 @@
+# TRS-398 Rev.1 example input: 10 MV FFF beam, SAD (isocentric) set-up
+[unit]
+accelerator = "Linac 2"
+nominal_energy = "10 MV FFF"
+fff = true
+tpr2010 = 0.706
+setup = "SAD"
+distance_cm = 100.0
+
+[chamber]
+chamber = "FC65-G"
+ndw = 4.810e-2
+calibration_quality = "Co-60"
+
+[readings]
+readings = [32.414, 32.419, 32.416]
+monitor_units = 200
+temperature_c = 21.2
+pressure = 1008.4
+pressure_unit = "hPa"
+
+[polarity]
+readings_plus = [32.416]
+readings_minus = [32.437]
+
+[recombination]
+v1 = 300
+v2 = 100
+readings_v2 = [32.151]
+beam_type = "pulsed"
+
+[dose_max]
+tmr_zref = 0.7830        # fraction, SAD set-up
+expected_cgy_per_mu = 1.0

@@ -1,0 +1,724 @@
+{
+  "title": "Beam quality correction factors kQ,Q0 for high-energy photon beams (Q0 = 60Co)",
+  "source": "IAEA TRS-398 Rev.1 (2024), Table 16 and Eq. (34); consensus data of Andreo et al., Phys. Med. Biol. 65 (2020) 095011, Tables 1-2.",
+  "equation": "kQ(TPR) = [1 + exp((a - 0.57)/b)] / [1 + exp((a - TPR)/b)]",
+  "tpr_co60": 0.57,
+  "tpr_columns": [
+    0.56,
+    0.59,
+    0.62,
+    0.65,
+    0.68,
+    0.7,
+    0.72,
+    0.74,
+    0.76,
+    0.78,
+    0.8,
+    0.82
+  ],
+  "standard_uncertainty_percent": 0.6,
+  "notes": [
+    "kQ values apply to waterproof chambers used without a sleeve; non-waterproof chambers assume a 1 mm PMMA sleeve.",
+    "Values are valid for both WFF and FFF beams of the same TPR20,10; FFF readings additionally need k_vol.",
+    "Cavity lengths are nominal manufacturer values used only for k_vol in FFF beams; verify against your chamber's data sheet."
+  ],
+  "chambers": [
+    {
+      "id": "capintec_pr06c",
+      "name": "Capintec PR-06C Farmer",
+      "manufacturer": "Capintec",
+      "model": "PR-06C",
+      "aliases": [
+        "PR-06C/G",
+        "PR06C",
+        "PR-06C/G Farmer",
+        "PR06CG"
+      ],
+      "a": 1.06833,
+      "b": -0.08262,
+      "kq_table": [
+        1.0003,
+        0.9993,
+        0.998,
+        0.9961,
+        0.9934,
+        0.9909,
+        0.9878,
+        0.9839,
+        0.979,
+        0.9727,
+        0.9649,
+        0.9551
+      ],
+      "cavity_length_mm": 22.3,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a1sl",
+      "name": "Exradin A1SL Miniature Shonka",
+      "manufacturer": "Standard Imaging",
+      "model": "A1SL",
+      "aliases": [
+        "A1SL",
+        "Exradin A1SL"
+      ],
+      "a": 1.21633,
+      "b": -0.13351,
+      "kq_table": [
+        1.0006,
+        0.9987,
+        0.9965,
+        0.9936,
+        0.9901,
+        0.9873,
+        0.984,
+        0.9802,
+        0.9759,
+        0.9709,
+        0.9652,
+        0.9586
+      ],
+      "cavity_length_mm": null,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a12",
+      "name": "Exradin A12 Farmer",
+      "manufacturer": "Standard Imaging",
+      "model": "A12",
+      "aliases": [
+        "A12",
+        "Exradin A12"
+      ],
+      "a": 1.09783,
+      "b": -0.09544,
+      "kq_table": [
+        1.0004,
+        0.9991,
+        0.9973,
+        0.9948,
+        0.9915,
+        0.9887,
+        0.9852,
+        0.9809,
+        0.9756,
+        0.9693,
+        0.9615,
+        0.9521
+      ],
+      "cavity_length_mm": 24.2,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a12s",
+      "name": "Exradin A12S Farmer",
+      "manufacturer": "Standard Imaging",
+      "model": "A12S",
+      "aliases": [
+        "A12S",
+        "Exradin A12S"
+      ],
+      "a": 1.11499,
+      "b": -0.10057,
+      "kq_table": [
+        1.0004,
+        0.999,
+        0.9972,
+        0.9947,
+        0.9913,
+        0.9885,
+        0.985,
+        0.9809,
+        0.9758,
+        0.9698,
+        0.9624,
+        0.9537
+      ],
+      "cavity_length_mm": null,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a18",
+      "name": "Exradin A18",
+      "manufacturer": "Standard Imaging",
+      "model": "A18",
+      "aliases": [
+        "A18",
+        "Exradin A18"
+      ],
+      "a": 1.10487,
+      "b": -0.0967,
+      "kq_table": [
+        1.0004,
+        0.9991,
+        0.9973,
+        0.9949,
+        0.9917,
+        0.9889,
+        0.9855,
+        0.9814,
+        0.9764,
+        0.9702,
+        0.9628,
+        0.9538
+      ],
+      "cavity_length_mm": null,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a19",
+      "name": "Exradin A19 Classic Farmer",
+      "manufacturer": "Standard Imaging",
+      "model": "A19",
+      "aliases": [
+        "A19",
+        "Exradin A19"
+      ],
+      "a": 1.12024,
+      "b": -0.10493,
+      "kq_table": [
+        1.0005,
+        0.9989,
+        0.9968,
+        0.994,
+        0.9904,
+        0.9873,
+        0.9836,
+        0.9792,
+        0.9738,
+        0.9675,
+        0.9599,
+        0.9509
+      ],
+      "cavity_length_mm": null,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a26",
+      "name": "Exradin A26",
+      "manufacturer": "Standard Imaging",
+      "model": "A26",
+      "aliases": [
+        "A26",
+        "Exradin A26"
+      ],
+      "a": 1.09587,
+      "b": -0.09383,
+      "kq_table": [
+        1.0004,
+        0.9991,
+        0.9974,
+        0.9951,
+        0.9919,
+        0.9891,
+        0.9857,
+        0.9816,
+        0.9765,
+        0.9702,
+        0.9626,
+        0.9533
+      ],
+      "cavity_length_mm": null,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "exradin_a28",
+      "name": "Exradin A28",
+      "manufacturer": "Standard Imaging",
+      "model": "A28",
+      "aliases": [
+        "A28",
+        "Exradin A28"
+      ],
+      "a": 1.12453,
+      "b": -0.10278,
+      "kq_table": [
+        1.0004,
+        0.999,
+        0.9972,
+        0.9947,
+        0.9914,
+        0.9886,
+        0.9853,
+        0.9813,
+        0.9764,
+        0.9706,
+        0.9636,
+        0.9552
+      ],
+      "cavity_length_mm": null,
+      "reference_class": false,
+      "note": "Not yet shown to meet reference-class criteria (Andreo et al. 2020)."
+    },
+    {
+      "id": "iba_cc13",
+      "name": "IBA CC13",
+      "manufacturer": "IBA Dosimetry",
+      "model": "CC13",
+      "aliases": [
+        "CC13",
+        "IC10",
+        "IC15",
+        "Scanditronix-Wellhofer CC13",
+        "Wellhofer IC10"
+      ],
+      "a": 1.11441,
+      "b": -0.1026,
+      "kq_table": [
+        1.0005,
+        0.9989,
+        0.9969,
+        0.9942,
+        0.9906,
+        0.9876,
+        0.9839,
+        0.9795,
+        0.9742,
+        0.9678,
+        0.9601,
+        0.951
+      ],
+      "cavity_length_mm": 5.8,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "iba_cc25",
+      "name": "IBA CC25",
+      "manufacturer": "IBA Dosimetry",
+      "model": "CC25",
+      "aliases": [
+        "CC25",
+        "IC25",
+        "Scanditronix-Wellhofer CC25"
+      ],
+      "a": 1.08981,
+      "b": -0.09254,
+      "kq_table": [
+        1.0004,
+        0.9991,
+        0.9974,
+        0.995,
+        0.9918,
+        0.989,
+        0.9855,
+        0.9812,
+        0.976,
+        0.9695,
+        0.9617,
+        0.9521
+      ],
+      "cavity_length_mm": 10.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "iba_fc23c",
+      "name": "IBA FC23-C Short Farmer",
+      "manufacturer": "IBA Dosimetry",
+      "model": "FC23-C",
+      "aliases": [
+        "FC23-C",
+        "FC23C",
+        "IC28",
+        "Scanditronix-Wellhofer FC23-C"
+      ],
+      "a": 1.09189,
+      "b": -0.09346,
+      "kq_table": [
+        1.0004,
+        0.9991,
+        0.9974,
+        0.995,
+        0.9917,
+        0.9888,
+        0.9853,
+        0.981,
+        0.9758,
+        0.9693,
+        0.9614,
+        0.9519
+      ],
+      "cavity_length_mm": 12.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "iba_fc65g",
+      "name": "IBA FC65-G Farmer",
+      "manufacturer": "IBA Dosimetry",
+      "model": "FC65-G",
+      "aliases": [
+        "FC65-G",
+        "FC65G",
+        "IC70",
+        "Scanditronix-Wellhofer FC65-G"
+      ],
+      "a": 1.09752,
+      "b": -0.09642,
+      "kq_table": [
+        1.0004,
+        0.999,
+        0.9972,
+        0.9946,
+        0.9912,
+        0.9882,
+        0.9846,
+        0.9802,
+        0.9748,
+        0.9683,
+        0.9603,
+        0.9507
+      ],
+      "cavity_length_mm": 23.1,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "iba_fc65p",
+      "name": "IBA FC65-P Farmer",
+      "manufacturer": "IBA Dosimetry",
+      "model": "FC65-P",
+      "aliases": [
+        "FC65-P",
+        "FC65P",
+        "IC69",
+        "Scanditronix-Wellhofer FC65-P"
+      ],
+      "a": 1.12374,
+      "b": -0.10784,
+      "kq_table": [
+        1.0005,
+        0.9988,
+        0.9966,
+        0.9936,
+        0.9897,
+        0.9865,
+        0.9826,
+        0.978,
+        0.9725,
+        0.966,
+        0.9583,
+        0.9491
+      ],
+      "cavity_length_mm": 23.1,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ne_2561",
+      "name": "NE 2561/2611A Secondary Standard",
+      "manufacturer": "NE Technology",
+      "model": "2561/2611A",
+      "aliases": [
+        "NE2561",
+        "NE2611",
+        "NE2611A",
+        "2561",
+        "2611",
+        "2611A"
+      ],
+      "a": 1.07699,
+      "b": -0.08732,
+      "kq_table": [
+        1.0003,
+        0.9992,
+        0.9977,
+        0.9955,
+        0.9925,
+        0.9898,
+        0.9865,
+        0.9823,
+        0.9771,
+        0.9706,
+        0.9627,
+        0.9528
+      ],
+      "cavity_length_mm": 9.2,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ne_2571",
+      "name": "NE 2571 Farmer",
+      "manufacturer": "NE Technology",
+      "model": "2571",
+      "aliases": [
+        "NE2571",
+        "2571",
+        "NE 2571A"
+      ],
+      "a": 1.08918,
+      "b": -0.09222,
+      "kq_table": [
+        1.0004,
+        0.9991,
+        0.9974,
+        0.9951,
+        0.9919,
+        0.9891,
+        0.9856,
+        0.9813,
+        0.9761,
+        0.9697,
+        0.9618,
+        0.9522
+      ],
+      "cavity_length_mm": 24.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_30010",
+      "name": "PTW 30010 Farmer",
+      "manufacturer": "PTW",
+      "model": "30010",
+      "aliases": [
+        "30010",
+        "TN30010",
+        "PTW30010",
+        "30001"
+      ],
+      "a": 1.12594,
+      "b": -0.1074,
+      "kq_table": [
+        1.0005,
+        0.9989,
+        0.9967,
+        0.9938,
+        0.9901,
+        0.9869,
+        0.9832,
+        0.9787,
+        0.9734,
+        0.9671,
+        0.9595,
+        0.9506
+      ],
+      "cavity_length_mm": 23.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_30011",
+      "name": "PTW 30011 Farmer",
+      "manufacturer": "PTW",
+      "model": "30011",
+      "aliases": [
+        "30011",
+        "TN30011",
+        "PTW30011",
+        "30002"
+      ],
+      "a": 1.1085,
+      "b": -0.10107,
+      "kq_table": [
+        1.0005,
+        0.9989,
+        0.9969,
+        0.9942,
+        0.9906,
+        0.9875,
+        0.9838,
+        0.9793,
+        0.9739,
+        0.9674,
+        0.9595,
+        0.9501
+      ],
+      "cavity_length_mm": 23.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_30012",
+      "name": "PTW 30012 Farmer",
+      "manufacturer": "PTW",
+      "model": "30012",
+      "aliases": [
+        "30012",
+        "TN30012",
+        "PTW30012",
+        "30004"
+      ],
+      "a": 1.12442,
+      "b": -0.10415,
+      "kq_table": [
+        1.0004,
+        0.999,
+        0.997,
+        0.9944,
+        0.991,
+        0.9881,
+        0.9846,
+        0.9804,
+        0.9754,
+        0.9694,
+        0.9622,
+        0.9536
+      ],
+      "cavity_length_mm": 23.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_30013",
+      "name": "PTW 30013 Farmer",
+      "manufacturer": "PTW",
+      "model": "30013",
+      "aliases": [
+        "30013",
+        "TN30013",
+        "PTW30013",
+        "30006"
+      ],
+      "a": 1.18273,
+      "b": -0.13256,
+      "kq_table": [
+        1.0007,
+        0.9984,
+        0.9956,
+        0.992,
+        0.9876,
+        0.984,
+        0.98,
+        0.9753,
+        0.9699,
+        0.9636,
+        0.9565,
+        0.9484
+      ],
+      "cavity_length_mm": 23.0,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_31010",
+      "name": "PTW 31010 Semiflex",
+      "manufacturer": "PTW",
+      "model": "31010",
+      "aliases": [
+        "31010",
+        "TN31010",
+        "Semiflex 0.125"
+      ],
+      "a": 1.23755,
+      "b": -0.15295,
+      "kq_table": [
+        1.0008,
+        0.9982,
+        0.9952,
+        0.9914,
+        0.9869,
+        0.9835,
+        0.9795,
+        0.975,
+        0.97,
+        0.9643,
+        0.9579,
+        0.9507
+      ],
+      "cavity_length_mm": 6.5,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_31013",
+      "name": "PTW 31013 Semiflex",
+      "manufacturer": "PTW",
+      "model": "31013",
+      "aliases": [
+        "31013",
+        "TN31013",
+        "Semiflex 0.3"
+      ],
+      "a": 1.19297,
+      "b": -0.13366,
+      "kq_table": [
+        1.0007,
+        0.9985,
+        0.9958,
+        0.9924,
+        0.9882,
+        0.9848,
+        0.981,
+        0.9765,
+        0.9714,
+        0.9655,
+        0.9588,
+        0.9511
+      ],
+      "cavity_length_mm": 16.25,
+      "reference_class": true,
+      "note": ""
+    },
+    {
+      "id": "ptw_31016",
+      "name": "PTW 31016 PinPoint 3D",
+      "manufacturer": "PTW",
+      "model": "31016",
+      "aliases": [
+        "31016",
+        "TN31016",
+        "PinPoint 3D"
+      ],
+      "a": 1.1165,
+      "b": -0.10841,
+      "kq_table": [
+        1.0006,
+        0.9987,
+        0.9962,
+        0.993,
+        0.9888,
+        0.9853,
+        0.9812,
+        0.9762,
+        0.9703,
+        0.9632,
+        0.9549,
+        0.9451
+      ],
+      "cavity_length_mm": 2.9,
+      "reference_class": false,
+      "note": "Shown NOT to exhibit reference-class behaviour (Andreo et al. 2020; footnote to TRS-398 Rev.1 Table 16)."
+    },
+    {
+      "id": "ptw_31021",
+      "name": "PTW 31021 Semiflex 3D",
+      "manufacturer": "PTW",
+      "model": "31021",
+      "aliases": [
+        "31021",
+        "TN31021",
+        "Semiflex 3D"
+      ],
+      "a": 1.29612,
+      "b": -0.16514,
+      "kq_table": [
+        1.0007,
+        0.9984,
+        0.9957,
+        0.9925,
+        0.9886,
+        0.9856,
+        0.9823,
+        0.9786,
+        0.9744,
+        0.9697,
+        0.9645,
+        0.9587
+      ],
+      "cavity_length_mm": 4.8,
+      "reference_class": false,
+      "note": "Not yet shown to meet reference-class criteria (Andreo et al. 2020)."
+    }
+  ]
+}
