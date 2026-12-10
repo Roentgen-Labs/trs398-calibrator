@@ -19,7 +19,14 @@ from typing import Any, Sequence
 from . import __version__, report
 from .calibration import CalibrationResult, PhotonCalibration, _as_list
 from .chambers import ChamberNotFound, all_chambers, get_chamber
-from .cli import EXAMPLE_FFF, EXAMPLE_SSD
+from .cli import EXAMPLE_ELECTRON, EXAMPLE_FFF, EXAMPLE_SSD
+from .electrons import (
+    ElectronCalibration,
+    ElectronResult,
+    calibration_from_dict,
+    electron_chambers,
+    get_electron_chamber,
+)
 from .report import decimals
 from .units import pressure_to_kpa
 
@@ -29,6 +36,7 @@ READING_COLUMNS = ("m1", "m2", "m3")
 
 # key -> (label, default). Every value in the form is a string except the check boxes.
 FIELDS: dict[str, tuple[str, Any]] = {
+    "modality": ("Beam", "photon"),
     "institution": ("Institution", ""),
     "accelerator": ("Accelerator", ""),
     "nominal_energy": ("Nominal energy", "6 MV"),
@@ -37,6 +45,9 @@ FIELDS: dict[str, tuple[str, Any]] = {
     "user": ("Measured by", ""),
     "checked_by": ("Checked by", ""),
     "tpr2010": ("TPR20,10", ""),
+    "r50": ("R50 from the depth-dose curve (g/cm²)", ""),
+    "i50": ("… or R50,ion from depth ionization (g/cm²)", ""),
+    "applicator": ("Applicator", ""),
     "setup": ("Set-up", "SSD"),
     "distance_cm": ("SSD / SAD (cm)", "100"),
     "field_size_cm": ("Field size (cm)", "10"),
@@ -51,6 +62,7 @@ FIELDS: dict[str, tuple[str, Any]] = {
     "ndw_dose_unit": ("N_D,w unit", "Gy"),
     "reading_unit": ("Reading unit", "nC"),
     "calibration_quality": ("Calibration quality (Co-60 or TPR20,10)", "Co-60"),
+    "calibration_method": ("Calibration method (for the record)", ""),
     "calibration_laboratory": ("Calibration laboratory", ""),
     "calibration_date": ("Calibration date", ""),
     "t0_c": ("Reference temperature T0 (°C)", "20"),
@@ -77,6 +89,7 @@ FIELDS: dict[str, tuple[str, Any]] = {
     "k_pol_override": ("k_pol entered directly (blank = measured)", ""),
     "cavity_length_cm": ("Cavity length L for k_vol (cm, blank = nominal)", ""),
     "sdd_cm": ("Source-detector distance for k_vol (cm, blank = auto)", ""),
+    "cavity_radius_mm": ("Cavity radius r_cyl (mm, blank = nominal)", ""),
     "notes": ("Notes", ""),
 }
 for _col in READING_COLUMNS:
@@ -95,9 +108,28 @@ _OPTIONAL_FLOAT_KEYS = ("nominal_dose_rate", "humidity_pct", "z_max", "kq_overri
                         "k_pol_override", "cavity_length_cm", "sdd_cm")
 
 
-def form_defaults() -> dict[str, Any]:
+PHOTON_ONLY = ("fff", "tpr2010", "setup", "tmr_zref", "cavity_length_cm", "sdd_cm")
+ELECTRON_ONLY = ("r50", "i50", "applicator", "calibration_method", "cavity_radius_mm")
+#: labels that read differently for electrons
+ELECTRON_LABELS = {
+    "distance_cm": "SSD (cm)",
+    "field_size_cm": "Field size at the phantom surface (cm)",
+    "z_ref": "Reference depth z_ref (g/cm², blank = 0.6 R50 − 0.1)",
+    "calibration_quality": "Calibration quality (Co-60 or R50 in g/cm²)",
+    "pdd_zref": "PDD(z_ref) (%)",
+}
+ELECTRON_DEFAULTS = {"modality": "electron", "nominal_energy": "12 MeV", "z_ref": "", "chamber": "PTW 34001 Roos",
+                     "v1": "200", "v2": "50"}
+#: entries copied into an empty form of the other beam type (never readings, temperature or pressure)
+SESSION_KEYS = ("institution", "accelerator", "date", "user", "checked_by", "phantom", "electrometer",
+                "electrometer_serial", "pressure_unit")
+
+
+def form_defaults(modality: str = "photon") -> dict[str, Any]:
     values = {k: default for k, (_, default) in FIELDS.items()}
     values["date"] = date.today().isoformat()
+    if modality == "electron":
+        values.update(ELECTRON_DEFAULTS)
     return values
 
 
@@ -131,16 +163,28 @@ def _column(values: dict[str, Any], prefix: str) -> list[float]:
 
 
 def inputs_from_form(values: dict[str, Any]) -> dict[str, Any]:
-    """Turn form strings into keyword arguments for :class:`PhotonCalibration` (raises ValueError)."""
-    v = {**form_defaults(), **values}
-    out: dict[str, Any] = {k: str(v[k]).strip() for k in _TEXT_KEYS}
-    out["fff"] = bool(v["fff"])
-    out["tpr2010"] = _number(v, "tpr2010")
+    """Turn form strings into inputs for :func:`calibration_from_dict` (raises ValueError)."""
+    electron = values.get("modality") == "electron"
+    v = {**form_defaults("electron" if electron else "photon"), **values}
+    out: dict[str, Any] = {"modality": "electron"} if electron else {}
+    out.update({k: str(v[k]).strip() for k in _TEXT_KEYS})
     for key in _FLOAT_KEYS:
-        out[key] = _number(v, key)
+        out[key] = _number(v, key, required=not (electron and key == "z_ref"))
     for key in _OPTIONAL_FLOAT_KEYS:
-        out[key] = _number(v, key, required=False)
-    out["setup"] = v["setup"]
+        if not (electron and key in PHOTON_ONLY):
+            out[key] = _number(v, key, required=False)
+    if electron:
+        out["ssd_cm"] = out.pop("distance_cm")
+        for key in ("r50", "i50", "cavity_radius_mm"):
+            out[key] = _number(v, key, required=False)
+        if out["r50"] is None and out["i50"] is None:
+            raise ValueError("Beam quality: enter R50 (or R50,ion from the depth-ionization curve)")
+        for key in ("applicator", "calibration_method"):
+            out[key] = str(v[key]).strip()
+    else:
+        out["fff"] = bool(v["fff"])
+        out["tpr2010"] = _number(v, "tpr2010")
+        out["setup"] = v["setup"]
     out["chamber"] = str(v["chamber"]).strip()
     if not out["chamber"]:
         raise ValueError("Chamber model: please choose a chamber")
@@ -174,7 +218,7 @@ def inputs_from_form(values: dict[str, Any]) -> dict[str, Any]:
     out["temperature_c"] = temps if len(temps) > 1 else temps[0]
     kpa = [pressure_to_kpa(p, v["pressure_unit"]) for p in pressures]
     out["pressure_kpa"] = kpa if len(kpa) > 1 else kpa[0]
-    if v["setup"] == "SSD":
+    if electron or v["setup"] == "SSD":
         out["pdd_zref"] = _number(v, "pdd_zref", required=False)
     else:
         out["tmr_zref"] = _number(v, "tmr_zref", required=False)
@@ -191,22 +235,30 @@ def _g(value: Any) -> str:
     return str(value)
 
 
-def form_from_inputs(cal: PhotonCalibration, pressure_unit: str = "kPa") -> tuple[dict[str, Any], list[str]]:
+def form_from_inputs(cal: PhotonCalibration | ElectronCalibration,
+                     pressure_unit: str = "kPa") -> tuple[dict[str, Any], list[str]]:
     """Form values for an existing calibration, plus notes on anything the form cannot show."""
     notes: list[str] = []
-    values = form_defaults()
+    electron = isinstance(cal, ElectronCalibration)
+    values = form_defaults("electron" if electron else "photon")
     d = cal.to_dict()
+    if isinstance(cal, ElectronCalibration):
+        d["distance_cm"] = cal.ssd_cm
+        for key in ("r50", "i50", "applicator", "calibration_method", "cavity_radius_mm"):
+            values[key] = _g(d.get(key))
+    else:
+        values["fff"] = bool(cal.fff)
+        values["setup"] = cal.setup
     for key in _TEXT_KEYS:
         values[key] = d.get(key) or ""
     values["date"] = d.get("date") or ""
     for key in ("tpr2010", "ndw", *_FLOAT_KEYS, *_OPTIONAL_FLOAT_KEYS, "pdd_zref", "tmr_zref", "v1", "v2"):
         values[key] = _g(d.get(key))
-    values["fff"] = bool(cal.fff)
-    for key in ("setup", "reading_unit", "user_polarity", "beam_type", "ks_method"):
+    for key in ("reading_unit", "user_polarity", "beam_type", "ks_method"):
         values[key] = d[key]
     chamber = cal.chamber
     try:
-        values["chamber"] = get_chamber(chamber).name
+        values["chamber"] = (get_electron_chamber(chamber) if electron else get_chamber(chamber)).name  # type: ignore[arg-type]
     except ChamberNotFound:
         values["chamber"] = str(chamber)
     dose, _, _ = cal.ndw_unit_label().partition("/")
@@ -245,7 +297,7 @@ def form_from_inputs(cal: PhotonCalibration, pressure_unit: str = "kPa") -> tupl
     return values, notes
 
 
-def read_input_file(path: str | Path) -> tuple[PhotonCalibration, str]:
+def read_input_file(path: str | Path) -> tuple[PhotonCalibration | ElectronCalibration, str]:
     """Load a TOML/JSON input file; also return the pressure unit it used, for display."""
     p = Path(path)
     text = p.read_text(encoding="utf-8")
@@ -256,7 +308,7 @@ def read_input_file(path: str | Path) -> tuple[PhotonCalibration, str]:
             unit = value
         elif isinstance(value, dict) and "pressure_unit" in value:
             unit = value["pressure_unit"]
-    return PhotonCalibration.from_dict(raw), str(unit)
+    return calibration_from_dict(raw), str(unit)
 
 
 def to_toml(values: dict[str, Any]) -> str:
@@ -299,12 +351,14 @@ class App:
 
         self.tk, self.ttk = tk, ttk
         self.root = root
-        self.result: CalibrationResult | None = None
-        self.calibration: PhotonCalibration | None = None
+        self.result: CalibrationResult | ElectronResult | None = None
+        self.calibration: PhotonCalibration | ElectronCalibration | None = None
+        self.rows: dict[str, tuple[Any, Any]] = {}  # key -> (label, widget), to adapt the form to the beam
+        self.mode = "photon"
+        self._stash: dict[str, dict[str, Any]] = {}  # last form values of the other beam type
         self.error: str | None = None
         self._pending = None
         self.path: Path | None = None
-        root.title(f"TRS-398 Rev.1 photon calibration  ·  trs398 {__version__}")
         root.minsize(1120, 720)
         self._style()
 
@@ -317,6 +371,10 @@ class App:
         self._menu()
         toolbar = ttk.Frame(root, padding=(10, 8, 10, 0))
         toolbar.pack(fill="x")
+        for text, mode in (("Photon beam", "photon"), ("Electron beam", "electron")):
+            ttk.Radiobutton(toolbar, text=text, value=mode, variable=self.vars["modality"],
+                            command=self.switch_modality).pack(side="left", padx=(0, 8))
+        ttk.Separator(toolbar, orient="vertical").pack(side="left", fill="y", padx=(2, 10))
         for text, cmd in (("Open…", self.open_dialog), ("Save inputs…", self.save_dialog),
                           ("Export PDF…", self.export_pdf_dialog), ("Export HTML…", self.export_html_dialog)):
             ttk.Button(toolbar, text=text, command=cmd).pack(side="left", padx=(0, 6))
@@ -324,6 +382,7 @@ class App:
         menu = tk.Menu(examples, tearoff=False)
         menu.add_command(label="6 MV, SSD set-up (PTW 30013)", command=lambda: self.load_toml_text(EXAMPLE_SSD))
         menu.add_command(label="10 MV FFF, SAD set-up (FC65-G)", command=lambda: self.load_toml_text(EXAMPLE_FFF))
+        menu.add_command(label="12 MeV electrons (PTW Roos)", command=lambda: self.load_toml_text(EXAMPLE_ELECTRON))
         examples["menu"] = menu
         examples.pack(side="left", padx=(0, 6))
         ttk.Button(toolbar, text="New", command=self.clear).pack(side="left")
@@ -390,8 +449,8 @@ class App:
     def _entry(self, parent, key: str, row: int, width: int = 22, col: int = 0, kind: str = "entry",
                options: Sequence[str] = (), label: str | None = None):
         ttk = self.ttk
-        ttk.Label(parent, text=label if label is not None else FIELDS[key][0]).grid(
-            row=row, column=col, sticky="w", padx=(0, 8), pady=3)
+        lab = ttk.Label(parent, text=label if label is not None else FIELDS[key][0])
+        lab.grid(row=row, column=col, sticky="w", padx=(0, 8), pady=3)
         if kind == "check":
             w = ttk.Checkbutton(parent, variable=self.vars[key])
         elif kind == "choice":
@@ -401,6 +460,7 @@ class App:
         else:
             w = ttk.Entry(parent, textvariable=self.vars[key], width=width)
         w.grid(row=row, column=col + 1, sticky="w", pady=3)
+        self.rows[key] = (lab, w)
         return w
 
     def _entry_with_units(self, parent, key: str, row: int, width: int = 14):
@@ -432,13 +492,14 @@ class App:
         self._entry(g, "nominal_energy", 2)
         self._entry(g, "fff", 3, kind="check")
         self._entry(g, "nominal_dose_rate", 4)
-        g = self._group(tab, "Reference conditions (Rev.1 Table 15)")
-        self._entry(g, "tpr2010", 0)
-        self._entry(g, "setup", 1, kind="choice", options=("SSD", "SAD"))
-        self._entry(g, "distance_cm", 2)
-        self._entry(g, "field_size_cm", 3)
-        self._entry(g, "z_ref", 4)
-        self._entry(g, "phantom", 5, 30)
+        g = self._group(tab, "Reference conditions")
+        self.reference_group = g
+        for n, (key, width) in enumerate((("tpr2010", 22), ("r50", 22), ("i50", 22), ("setup", 22), ("distance_cm", 22),
+                                          ("field_size_cm", 22), ("applicator", 22), ("z_ref", 22), ("phantom", 22))):
+            if key == "setup":
+                self._entry(g, key, n, kind="choice", options=("SSD", "SAD"))
+            else:
+                self._entry(g, key, n, width)
         g = self._group(tab, "Record")
         self._entry(g, "date", 0)
         self._entry(g, "user", 1, 30)
@@ -448,8 +509,7 @@ class App:
         tab = ttk.Frame(nb, padding=10)
         nb.add(tab, text="2  Chamber & electrometer")
         g = self._group(tab, "Ionization chamber and electrometer")
-        names = [c.name for c in all_chambers()]
-        self._entry(g, "chamber", 0, 36, kind="combo", options=names)
+        self._entry(g, "chamber", 0, 36, kind="combo", options=[c.name for c in all_chambers()])
         self.chamber_info = tk.StringVar()
         ttk.Label(g, textvariable=self.chamber_info, style="Muted.TLabel", wraplength=430).grid(
             row=1, column=0, columnspan=2, sticky="w", pady=(0, 4))
@@ -464,14 +524,15 @@ class App:
         ttk.Combobox(units, textvariable=self.vars["reading_unit"], values=["nC", "rdg"],
                      state="readonly", width=5).pack(side="left")
         self._entry(g, "calibration_quality", 1, 14)
-        self._entry(g, "calibration_laboratory", 2, 30)
-        self._entry(g, "calibration_date", 3, 14)
-        self._entry(g, "t0_c", 4, 14)
-        units = self._entry_with_units(g, "p0", 5)
+        self._entry(g, "calibration_method", 2, 30)
+        self._entry(g, "calibration_laboratory", 3, 30)
+        self._entry(g, "calibration_date", 4, 14)
+        self._entry(g, "t0_c", 5, 14)
+        units = self._entry_with_units(g, "p0", 6)
         ttk.Combobox(units, textvariable=self.vars["p0_unit"], values=PRESSURE_UNITS, state="readonly",
                      width=7).pack(side="left", padx=(6, 0))
-        self._entry(g, "k_elec", 6, 14)
-        self._entry(g, "kpol_at_calibration", 7, 14)
+        self._entry(g, "k_elec", 7, 14)
+        self._entry(g, "kpol_at_calibration", 8, 14)
 
         # 3. readings
         tab = ttk.Frame(nb, padding=10)
@@ -527,6 +588,7 @@ class App:
         self._entry(g, "k_pol_override", 4, 10)
         self._entry(g, "cavity_length_cm", 5, 10)
         self._entry(g, "sdd_cm", 6, 10)
+        self._entry(g, "cavity_radius_mm", 7, 10)
         g = self._group(tab, "Notes (printed on the worksheet)")
         self.notes = tk.Text(g, height=4, width=60, wrap="word", font=("Segoe UI", 10) if sys.platform.startswith("win") else None)
         self.notes.pack(fill="x")
@@ -592,7 +654,37 @@ class App:
             self.notes.edit_modified(False)
         finally:
             self._loading = False
+        self._adapt_form()
         self.schedule()
+
+    def switch_modality(self) -> None:
+        """Photon/Electron button: each beam type keeps its own worksheet, restored exactly as it was left."""
+        new = self.vars["modality"].get()
+        if new == self.mode:
+            return
+        current = {**self.values(), "modality": self.mode}
+        self._stash[self.mode] = current
+        values = self._stash.get(new)
+        if values is None:
+            values = {**form_defaults(new), **{k: current[k] for k in SESSION_KEYS}}
+        self.path = None
+        self.set_values(values)
+        self.recalculate()
+
+    def _adapt_form(self) -> None:
+        """Show the entries, labels and chamber list that belong to the selected beam type."""
+        self.mode = mode = self.vars["modality"].get()
+        electron = mode == "electron"
+        for keys, show in ((PHOTON_ONLY, not electron), (ELECTRON_ONLY, electron)):
+            for key in keys:
+                for widget in self.rows[key]:
+                    widget.grid() if show else widget.grid_remove()
+        for key, text in ELECTRON_LABELS.items():
+            self.rows[key][0].configure(text=text if electron else FIELDS[key][0])
+        self.rows["chamber"][1].configure(values=[c.name for c in (electron_chambers() if electron else all_chambers())])
+        self.reference_group.configure(text=f"Reference conditions (Rev.1 Table {19 if electron else 15})")
+        name = f"{self.path.name} — " if self.path else ""
+        self.root.title(f"{name}TRS-398 Rev.1 {mode} calibration  ·  trs398 {__version__}")
 
     def _notes_changed(self, _event=None) -> None:
         if self.notes.edit_modified():
@@ -607,12 +699,12 @@ class App:
         self._pending = self.root.after(250, self.recalculate)
 
     # -- calculation ---------------------------------------------------------------------------
-    def recalculate(self) -> CalibrationResult | None:
+    def recalculate(self) -> CalibrationResult | ElectronResult | None:
         self._pending = None
         values = self.values()
         self._update_headings(values)
         try:
-            cal = PhotonCalibration.from_dict(inputs_from_form(values))
+            cal = calibration_from_dict(inputs_from_form(values))
             result = cal.calculate()
         except (ValueError, ChamberNotFound, ZeroDivisionError) as exc:
             self.result, self.calibration, self.error = None, None, str(exc)
@@ -636,6 +728,16 @@ class App:
             except ValueError:
                 series = []
             var.set(f"{sum(series) / len(series):.4f}" if series else "")
+        if values.get("modality") == "electron":
+            try:
+                e = get_electron_chamber(values.get("chamber", ""))
+                source = "Table 21" if e.table_qint is not None else "from Table 20"
+                route = (f"Co-60 calibration (Table 20) or electron-beam calibration ({source})" if e.in_table20
+                         else f"electron-beam or cross-calibration only ({source})")
+                self.chamber_info.set(f"{e.type.capitalize()}  ·  {route}" + ("  ·  R50 ≥ 3 g/cm² only" if e.cylindrical else ""))
+            except ChamberNotFound as exc:
+                self.chamber_info.set(str(exc))
+            return
         try:
             ch = get_chamber(values.get("chamber", ""))
             length = f"nominal L = {ch.cavity_length_cm:g} cm" if ch.cavity_length_cm else "no nominal length on file"
@@ -649,13 +751,14 @@ class App:
         except ChamberNotFound as exc:
             self.chamber_info.set(str(exc))
 
-    def _show(self, r: CalibrationResult) -> None:
+    def _show(self, r: Any) -> None:
         i = r.inputs
         self.card_vars["zref"].set(f"{r.dose_zref_cgy_per_mu:.4f}")
         self.card_vars["zmax"].set("–" if r.dose_zmax_cgy_per_mu is None else f"{r.dose_zmax_cgy_per_mu:.4f}")
         if r.deviation_pct is None:
             self.card_vars["dev"].set("–")
-            self.badge.configure(text="Enter PDD(z_ref) or TMR(z_ref) to check the output at z_max",
+            self.badge.configure(text="Enter PDD(z_ref)" + ("" if self.mode == "electron" else " or TMR(z_ref)")
+                                 + " to check the output at z_max",
                                  background="#e9f0fb", foreground="#1a5499")
         else:
             self.card_vars["dev"].set(f"{r.deviation_pct:+.2f} %")
@@ -671,17 +774,30 @@ class App:
             ("k_elec", f"{r.k_elec:.5f}", ""),
             ("k_pol", f"{r.k_pol:.5f}", "entered" if i.k_pol_override is not None else "from ±V1 readings"),
             ("k_s", f"{r.k_s:.5f}", rec.method if rec else ("entered" if i.k_s_override is not None else "not measured")),
-            ("k_vol", f"{r.k_vol:.5f}", f"FFF, L = {r.cavity_length_cm:g} cm, SDD = {r.sdd_cm:g} cm" if i.fff else "WFF beam"),
             ("M_Q", f"{r.m_q:.6g}", f"{unit}/MU"),
             ("N_D,w,Q0", f"{r.ndw_gy:.6g}", f"Gy/{unit}"),
             ("k_Q,Q0", f"{r.kq:.4f}", r.kq_method),
         ]
+        if r.modality == "electron":
+            rows.insert(0, ("z_ref", f"{r.z_ref:.2f}", f"g/cm², R50 = {r.r50:.3f} g/cm²"
+                            + (f"; chamber axis at {r.z_chamber:.2f}" if r.chamber.cylindrical else "")))
+            if r.kq_qint_user is not None:
+                rows.append(("  kQ,Qint", f"{r.kq_qint_user:.4f}", f"at Q; {r.kq_qint_calibration:.4f} at Q0"))
+            if r.kq_fit_published is not None:
+                rows.append(("  Eq. (98)/(99)", f"{r.kq_fit_published:.4f}", "Table 47 parameters (check)"))
+            self._fill(r, rows)
+            return
+        rows.insert(4, ("k_vol", f"{r.k_vol:.5f}",
+                        f"FFF, L = {r.cavity_length_cm:g} cm, SDD = {r.sdd_cm:g} cm" if i.fff else "WFF beam"))
         if r.kq_table is not None:
             rows.append(("  Table 16", f"{r.kq_table:.4f}", "linear interpolation (check)"))
         if r.kq_similar is not None:
             rows.append(("  similar", f"{r.kq_similar[1]:.4f}", f"{r.kq_similar[0]} (check)"))
         if r.kq_legacy_2000 is not None:
             rows.append(("  TRS-398 2000", f"{r.kq_legacy_2000:.4f}", f"superseded; Rev.1 changes Dw by {r.legacy_dose_change_pct:+.2f} %"))
+        self._fill(r, rows)
+
+    def _fill(self, r: Any, rows: list[tuple[str, str, str]]) -> None:
         self.tree.delete(*self.tree.get_children())
         for name, value, basis in rows:
             self.tree.insert("", "end", text=name, values=(value, basis))
@@ -711,7 +827,7 @@ class App:
     def load_toml_text(self, text: str) -> None:
         raw = tomllib.loads(text)
         unit = next((v["pressure_unit"] for v in raw.values() if isinstance(v, dict) and "pressure_unit" in v), "kPa")
-        values, _ = form_from_inputs(PhotonCalibration.from_dict(raw), unit)
+        values, _ = form_from_inputs(calibration_from_dict(raw), unit)
         self.path = None
         self.set_values(values)
         self.recalculate()
@@ -722,7 +838,6 @@ class App:
         self.path = Path(path)
         self.set_values(values)
         self.recalculate()
-        self.root.title(f"{self.path.name} — TRS-398 Rev.1 photon calibration")
         return notes
 
     def open_dialog(self) -> None:
@@ -812,17 +927,16 @@ class App:
 
     def clear(self) -> None:
         self.path = None
-        self.set_values(form_defaults())
-        self.root.title(f"TRS-398 Rev.1 photon calibration  ·  trs398 {__version__}")
+        self.set_values(form_defaults(self.mode))
 
     def about(self) -> None:
         from tkinter import messagebox
 
         messagebox.showinfo(
             "About",
-            f"trs398 {__version__}\n\nAbsorbed dose to water in high-energy photon beams following "
-            "IAEA TRS-398 Rev.1 (2024).\n\nkQ: Rev.1 Table 16 / Eq. (34) (Andreo et al. 2020); "
-            "SNC600c/SNC125c from Alissa et al. 2022.\n\nNot a medical device. Verify every result "
+            f"trs398 {__version__}\n\nAbsorbed dose to water in high-energy photon and electron "
+            "beams following IAEA TRS-398 Rev.1 (2024).\n\nPhoton kQ: Rev.1 Table 16 / Eq. (34) (Andreo et al. 2020); "
+            "SNC600c/SNC125c from Alissa et al. 2022.\nElectron kQ: Rev.1 Tables 20 and 21.\n\nNot a medical device. Verify every result "
             "against the official IAEA publication and an independent calculation before clinical use.",
             parent=self.root)
 

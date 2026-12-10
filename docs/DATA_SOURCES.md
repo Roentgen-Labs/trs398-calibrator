@@ -75,6 +75,44 @@ removed); `tests/test_halcyon.py` checks them:
 | D<sub>w</sub>(z<sub>max</sub>), worksheet method (kQ 0.9964, no k<sub>vol</sub>) | not shown in the screenshot | 1.0043 cGy/MU | 100 MU per reading assumed |
 | D<sub>w</sub>(z<sub>max</sub>), Rev.1 (kQ 0.9974, k<sub>vol</sub> 1.0012) | — | 1.0065 cGy/MU | +0.22 %: +0.10 % from kQ, +0.12 % from k<sub>vol</sub> |
 
+## `electron_kq_rev1.json` — k<sub>Q,Q0</sub> for electron beams (Rev.1 Tables 20, 21 and 47)
+
+| Item | Source |
+|---|---|
+| Table 20: k<sub>Q</sub> for chambers calibrated in ⁶⁰Co, 8 chamber types, R<sub>50</sub> 1.0–10.0 g/cm² | Images of the printed table in the IAEA/ICTP training slides and, for a second reading, the ACPSEM–ARPANSA webinar |
+| Table 21: k<sub>Q,Qint</sub> with Q<sub>int</sub>: R<sub>50</sub> = 7.5 g/cm², 10 plane-parallel chamber types | Images of the printed table in the same slides |
+| Table 47: parameters of Eq. (98), a + b·exp(−R<sub>50</sub>/c), and Eq. (99), a + b·R<sub>50</sub><sup>−c</sup>, 5 chamber types | Images of the printed table in the same slides |
+| `fit_co60`, `fit_qint` | Least-squares fits of each table row made for this project, used only to interpolate between table points |
+| Cavity radii (used **only** to place cylindrical chambers 0.5·r<sub>cyl</sub> deeper) | Manufacturer data and published chamber descriptions. A 0.1 mm error moves the chamber by 0.05 mm. |
+
+Slides: [IAEA/ICTP, electron beams](https://indico.ictp.it/event/10876/session/0/contribution/8/material/slides/0.pdf),
+[ACPSEM–ARPANSA webinar](https://www.acpsem.org.au/Tenant/C0000020/2024/TRS398%20Revision%201%20-%20Changes%20and%20Recommendations.pdf).
+
+**How this was verified** (`tests/test_electrons.py`)
+
+1. The Table 47 parameters reproduce Table 20 within 0.0006 over the whole range. The two were read from
+   separate images.
+2. Table 20 divided by its value at 7.5 g/cm² gives Table 21 within 0.0002 for the Roos and NACP-02, the two
+   chambers in both tables.
+3. Every row decreases steadily with R<sub>50</sub> and lies on the Rev.1 functional form within 0.0003. A single mistyped
+   digit in the third decimal would show.
+4. Table 20 reads the same in both sets of slides.
+
+**Limits**
+
+- The values come from pictures of the tables, not from the official PDF. The printed tables may list more
+  chambers than the slides show.
+- k<sub>Q,Qint</sub> of the cylindrical chambers is calculated here as k<sub>Q</sub>/k<sub>Q</sub>(7.5) from Table 20.
+- The electron part has not been compared with a clinical worksheet. The readings in the electron examples are
+  made up.
+
+**Still to confirm against the official PDF:** all values of Tables 20, 21 and 47.
+
+## `uncertainty_electron_rev1.json` — Rev.1 Tables 24 and 25
+
+Table 24 (⁶⁰Co calibration) is complete, and its components add in quadrature to the printed totals. For Table 25
+(electron-beam calibration) only the combined values are included.
+
 ## `recombination_rev1.json` — two-voltage coefficients (Rev.1 Table 10)
 
 The Rev.1 worksheet, section 3(d), computes k<sub>s</sub> = a<sub>0</sub> + a<sub>1</sub>(M<sub>1</sub>/M<sub>2</sub>) +
@@ -120,4 +158,7 @@ calculation.
 | TPR<sub>20,10</sub> from PDD<sub>20,10</sub> | 1.2661 PDD<sub>20,10</sub> − 0.0595 | TRS-398 (2000); informative only |
 | TPR<sub>20,10</sub> from PDD(10) | −0.7898 + 0.0329 PDD(10) − 0.000166 PDD(10)² | TRS-398 (2000); informative only |
 | D<sub>w</sub>(z<sub>max</sub>) | 100 D/PDD(z<sub>ref</sub>) (SSD) or D/TMR(z<sub>ref</sub>) (SAD) | Rev.1 worksheet section 5 |
-| Reference conditions | water, z<sub>ref</sub> = 10 g/cm², SSD/SCD = 100 cm (or the SAD), 10 cm × 10 cm | Rev.1 Table 15 |
+| R<sub>50</sub> from R<sub>50,ion</sub> | 1.029 R<sub>50,ion</sub> − 0.06 (≤ 10 g/cm²), 1.059 R<sub>50,ion</sub> − 0.37 (above) | Rev.1 Eq. (37) |
+| k<sub>Q,Q0</sub> with an electron calibration beam | k<sub>Q,Qint</sub>/k<sub>Q0,Qint</sub> | Rev.1 Table 21 and Chapter 3 |
+| Electron reference conditions | water, z<sub>ref</sub> = 0.6 R<sub>50</sub> − 0.1 g/cm², SSD = 100 cm, 10 cm × 10 cm at the surface | Rev.1 Table 19 |
+| Photon reference conditions | water, z<sub>ref</sub> = 10 g/cm², SSD/SCD = 100 cm (or the SAD), 10 cm × 10 cm | Rev.1 Table 15 |

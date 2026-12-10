@@ -1,0 +1,31 @@
+# TRS-398 Rev.1 worksheet inputs: 18 MeV electrons, cylindrical Farmer chamber calibrated in 60Co (Table 20).
+# The chamber axis goes 0.5 r_cyl deeper than z_ref. Illustrative numbers, not a real measurement.
+modality = "electron"
+
+[beam]
+accelerator = "Example linac"
+nominal_energy = "18 MeV"
+r50 = 7.60
+phantom = "Water tank"
+date = "2026-12-01"
+
+[chamber]
+chamber = "NE 2571"
+ndw = 4.527                 # cGy/nC, 60Co calibration
+ndw_unit = "cGy/nC"
+polarizing_voltage = 300
+user_polarity = "-"
+
+[readings]
+monitor_units = 100
+readings = [-22.971, -22.978, -22.975]
+temperature_c = 22.0
+pressure_kpa = 100.45
+readings_plus = [22.940, 22.944, 22.943]
+v1 = 300
+v2 = 100
+readings_v2 = [-22.788, -22.792, -22.790]
+
+[dose]
+pdd_zref = 97.1             # at z_ref = 4.46 g/cm2
+z_max = 2.6

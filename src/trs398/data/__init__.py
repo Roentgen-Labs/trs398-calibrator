@@ -47,3 +47,13 @@ def kvol_generic() -> dict:
 def uncertainty() -> dict:
     """Rev.1 Table 17 uncertainty budget."""
     return load("uncertainty_rev1")
+
+
+def electron_kq() -> dict:
+    """Rev.1 Tables 20, 21 and 47: kQ and kQ,Qint for electron beams."""
+    return load("electron_kq_rev1")
+
+
+def uncertainty_electron() -> dict:
+    """Rev.1 Tables 24 and 25: uncertainty of Dw,Q in electron beams."""
+    return load("uncertainty_electron_rev1")

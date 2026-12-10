@@ -1,24 +1,29 @@
-# trs398 — TRS-398 Rev.1 photon beam calibration
+# trs398 — TRS-398 Rev.1 photon and electron beam calibration
 
 [![tests](https://github.com/Roentgen-Labs/trs398-calibrator/actions/workflows/tests.yml/badge.svg)](https://github.com/Roentgen-Labs/trs398-calibrator/actions/workflows/tests.yml)
 ![python](https://img.shields.io/badge/python-3.11%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
 
-A calculator for **reference dosimetry of megavoltage photon beams** following the IAEA code of practice
+A calculator for **reference dosimetry of megavoltage photon and electron beams** following the IAEA code of practice
 **TRS-398 Rev.1 (2024)**, *Absorbed Dose Determination in External Beam Radiotherapy*.
 
 You give it the linac beam quality, your chamber and its N<sub>D,w</sub> certificate, the electrometer
 readings and the room conditions. It works through the Rev.1 worksheet: k<sub>TP</sub>, k<sub>pol</sub>,
-k<sub>s</sub>, the new FFF volume-averaging correction k<sub>vol</sub>, the consensus k<sub>Q,Q0</sub>, and
+k<sub>s</sub>, the FFF volume-averaging correction k<sub>vol</sub>, the Rev.1 k<sub>Q,Q0</sub>, and
 then D<sub>w,Q</sub> at z<sub>ref</sub> and z<sub>max</sub>. It checks the inputs as it goes and produces
 a **PDF worksheet with every meter reading**, ready to sign.
+
+- **Photons** (Chapter 6): TPR<sub>20,10</sub> 0.56–0.82, with or without flattening filter, SSD or SAD set-up, chamber calibrated in
+  ⁶⁰Co or in a photon beam.
+- **Electrons** (Chapter 7): R<sub>50</sub> 1–10 g/cm², plane-parallel and cylindrical chambers, calibrated in ⁶⁰Co,
+  in an electron beam, or by cross-calibration.
 
 It runs as a **desktop app**, a **command-line tool** (guided wizard or input file), a **Streamlit web app**
 and a **Python library**. The core, the desktop app and the PDF writer use only the Python standard library.
 
 | Desktop app | PDF worksheet |
 |---|---|
-| ![Desktop app](docs/images/desktop-app.png) | ![PDF worksheet, page 1](docs/images/pdf-worksheet.png) |
+| ![Desktop app, photon beam](docs/images/desktop-app.png) ![Desktop app, electron beam](docs/images/desktop-app-electron.png) | ![PDF worksheet, page 1](docs/images/pdf-worksheet.png) |
 
 > [!IMPORTANT]
 > This is not a medical device. The data were transcribed and cross-checked carefully (see
@@ -39,6 +44,17 @@ and a **Python library**. The core, the desktop app and the PDF writer use only 
 For the 13 chamber types listed in both editions, the new k<sub>Q</sub> values change D<sub>w</sub> by between
 about +0.1 % and −0.8 %. The change is mostly a decrease, and larger at higher energies. `trs398 kq <chamber> <TPR>` shows
 the change for your chamber.
+
+## What's new in Rev.1 for electrons
+
+| | TRS-398 (2000) | TRS-398 Rev.1 (2024) — implemented here |
+|---|---|---|
+| Beam quality | R<sub>50</sub> up to 20 g/cm² | R<sub>50</sub> up to **10 g/cm²** (about 25 MeV) |
+| Cylindrical chambers | R<sub>50</sub> ≥ 4 g/cm² | R<sub>50</sub> ≥ **3 g/cm²** |
+| Phantom | Plastic allowed at low energies | Water only |
+| k<sub>Q,Q0</sub> | — | Updated: **Table 20** (⁶⁰Co calibration) and **Table 21** (electron-beam or cross-calibration, through Q<sub>int</sub>: R<sub>50</sub> = 7.5 g/cm²) |
+| Uncertainty of D<sub>w,Q</sub> (k = 1), ⁶⁰Co calibration | 1.6 % cylindrical, 2.1 % plane-parallel | **1.1 %** and **1.2 %** (Table 24) |
+| … electron-beam calibration | 1.4 % | **0.8 %** and **0.9 %** (Table 25) |
 
 ## Install
 
@@ -66,7 +82,7 @@ app also needs the `python3-tk` package). Streamlit is needed only for the web a
 $ trs398 gui                      # or: trs398-gui, or: trs398 gui my_inputs.toml
 ```
 
-The form follows the Rev.1 worksheet in four tabs: beam & set-up, chamber & electrometer, readings, and
+Choose **Photon beam** or **Electron beam** at the top left; each keeps its own worksheet. The form follows the Rev.1 worksheet in four tabs: beam & set-up, chamber & electrometer, readings, and
 dose & options. The readings tab has a grid for M1 at +V1, M2 at −V1 and M3 at V2, and up to five temperature
 and pressure readings, which are averaged. Results, every correction factor and the findings update as you
 type. **Export PDF…** writes the signed-off worksheet. Inputs open from and save to TOML/JSON.
@@ -74,7 +90,8 @@ type. **Export PDF…** writes the signed-off worksheet. Inputs open from and sa
 ### Guided wizard
 
 ```console
-$ trs398 calibrate
+$ trs398 calibrate                # photon beam
+$ trs398 calibrate --electron     # electron beam
 ```
 
 This asks for each worksheet entry in order. It fuzzy-matches the chamber name (`fc65` offers FC65-G or
@@ -86,6 +103,7 @@ mmHg, and catches the usual slips (hPa typed as kPa, TMR typed as a percentage, 
 ```console
 $ trs398 example > linac1_6MV.toml        # edit it with your measurements
 $ trs398 calibrate -i linac1_6MV.toml --pdf linac1_6MV.pdf --json linac1_6MV.json
+$ trs398 example --electron > linac1_12MeV.toml      # a file with r50 or i50 is an electron calibration
 ```
 
 ```text
@@ -108,8 +126,9 @@ $ trs398 calibrate -i linac1_6MV.toml --pdf linac1_6MV.pdf --json linac1_6MV.jso
   Deviation from expected 1 cGy/MU              +0.01%  (tolerance +/-2%)
 ```
 
-`examples/` holds a 6 MV SSD example, a 10 MV FFF isocentric (SAD) example, and the Halcyon 6 MV FFF
-worksheet used for verification (below). `--strict` makes the command exit with status 2 if any warning was
+`examples/` holds a 6 MV SSD example, a 10 MV FFF isocentric (SAD) example, the Halcyon 6 MV FFF
+worksheet used for verification (below), and three electron examples with made-up readings: 12 MeV with a Roos
+chamber calibrated in ⁶⁰Co, 6 MeV with a cross-calibrated Roos chamber, and 18 MeV with an NE 2571. `--strict` makes the command exit with status 2 if any warning was
 raised, which is useful in scripts. `--html` and `--markdown` write the worksheet in those formats.
 
 Input files accept N<sub>D,w</sub> in Gy, cGy or mGy per nC (`ndw_unit = "cGy/nC"`), lists of temperature and
@@ -122,6 +141,10 @@ readings (`p0 = 1013.2`, `pressure_unit = "mbar"`).
 $ trs398 kq "PTW 30013" 0.668            # kQ from Eq. (34), Table 16 and the 2000 value
 $ trs398 kq NE2571 0.70 --calibration-tpr 0.68   # chamber calibrated in a photon beam
 $ trs398 chambers                        # all 23 chamber types with a, b and kQ
+$ trs398 r50 5.00                        # R50 and z_ref from the depth-ionization curve
+$ trs398 ekq Roos 2.4 --calibration-r50 7.6      # electron kQ: 60Co and electron-beam calibration
+$ trs398 echambers                       # all 16 chamber types with electron data
+$ trs398 cross-cal --reference NE2571 --ndw-ref 0.04527 --field Roos --r50 7.6 --m-ref 23.41 --m-field 12.63
 $ trs398 ktp 22.4 1006.2 --unit hpa
 $ trs398 kpol 12.423 -12.437
 $ trs398 ks --v1 300 --v2 100 --m1 12.423 --m2 12.325 --beam pulsed
@@ -139,9 +162,9 @@ $ trs398 app
 
 The app has four tabs:
 
-- **Worksheet:** live results, findings, and downloads: the PDF worksheet, HTML/JSON reports and the inputs.
-- **kQ explorer:** plots the Rev.1 curves against the 2000 values.
-- **Tools:** single-factor calculators.
+- **Worksheet:** photon or electron beam, live results, findings, and downloads: the PDF worksheet, HTML/JSON reports and the inputs.
+- **kQ explorer:** plots the Rev.1 photon curves against the 2000 values, and the electron curves.
+- **Tools:** single-factor calculators, R<sub>50</sub> and cross-calibration.
 - **What changed in Rev.1:** a summary of the changes.
 
 You can load a TOML/JSON input file into it. To deploy on Streamlit Community Cloud, use `streamlit_app.py`
@@ -167,6 +190,22 @@ print(f"{result.dose_zmax_cgy_per_mu:.4f} cGy/MU", result.findings)
 get_chamber("FC65-G").kq(0.706)      # 0.9872
 ```
 
+```python
+from trs398 import ElectronCalibration, cross_calibrate
+
+# 1. transfer N_D,w from a 60Co-calibrated Farmer chamber to a Roos chamber in the 18 MeV beam
+x = cross_calibrate("NE 2571", "Roos", r50=7.6, m_reference=23.41, m_field=12.63, ndw_reference_gy=0.04527)
+
+# 2. use it at 6 MeV
+result = ElectronCalibration(
+    chamber="Roos", ndw=x.ndw_field_gy, calibration_quality=7.6,   # R50 of the cross-calibration beam
+    i50=2.36,                                                      # or r50=... from the depth-dose curve
+    readings=[12.185, 12.189, 12.187], monitor_units=100, temperature_c=21.3, pressure_kpa=100.74,
+    readings_minus=[12.225], v1=200, v2=50, readings_v2=[11.991], pdd_zref=99.9,
+).calculate()
+print(result.z_ref, result.kq, result.dose_zmax_cgy_per_mu)        # 1.32 g/cm2, 1.0530, 0.996
+```
+
 `trs398.report.to_pdf(result)` returns the PDF worksheet as bytes; `to_html`, `to_markdown`, `to_text` and
 `to_json` render the other formats.
 
@@ -184,15 +223,28 @@ D_w,Q(z_ref) = M_Q · N_D,w,Q0 · k_Q,Q0
 D_w,Q(z_max) = 100 · D_w,Q(z_ref) / PDD(z_ref)   (SSD)     or     D_w,Q(z_ref) / TMR(z_ref)   (SAD)
 ```
 
-For a chamber calibrated in a photon beam of quality Q0, k<sub>Q,Q0</sub> = k<sub>Q,Co</sub> / k<sub>Q0,Co</sub>.
+Electron beams use the same M<sub>Q</sub> without k<sub>vol</sub>, and:
+
+```
+R50       = 1.029·R50,ion − 0.06   (R50,ion ≤ 10 g/cm²)       1.059·R50,ion − 0.37   (above)       Eq. (37)
+z_ref     = 0.6·R50 − 0.1 g/cm²                  cylindrical chambers: axis 0.5·r_cyl deeper
+k_Q,Q0    = Table 20 at R50                                          chamber calibrated in 60Co
+          = k_Q,Qint(R50) / k_Q,Qint(R50 of Q0)                      chamber calibrated in an electron beam, Table 21
+N_D,w,Qcross(field) = M_ref · N_D,w(ref) · k_Qcross(ref) / M_field   cross-calibration
+```
+
+Between the table points the k<sub>Q</sub> is interpolated along the Rev.1 functional form (Eqs 98 and 99), so every
+tabulated value is reproduced exactly.
+
+For a photon chamber calibrated in a photon beam of quality Q0, k<sub>Q,Q0</sub> = k<sub>Q,Co</sub> / k<sub>Q0,Co</sub>.
 If you have a k<sub>Q,Q0</sub> measured for your own chamber, enter it with `kq_override`.
 
 ### Checks and findings
 
 The calculation raises a **warning** when:
 
-- the reference conditions differ from Table 15;
-- TPR<sub>20,10</sub> lies outside the 0.56–0.82 range of Table 16;
+- the reference conditions differ from Table 15 (photons) or Table 19 (electrons);
+- TPR<sub>20,10</sub> lies outside the 0.56–0.82 range of Table 16, or R<sub>50</sub> outside 1–10 g/cm²;
 - an FFF beam is above 10 MV, which needs TRS-483;
 - the chamber is not reference class (PTW 31016 PinPoint 3D) or not yet shown to be (Exradin A28, PTW 31021);
 - the polarity effect is above 0.4 %;
@@ -201,10 +253,15 @@ The calculation raises a **warning** when:
 - the spread of repeated readings is above 0.2 %;
 - the output is outside your tolerance.
 
-Implausible inputs raise an error with a hint: pressure in hPa, TMR in percent, TPR typed as a PDD, or a PDD
-given for an SAD set-up.
+Implausible inputs raise an error with a hint instead of a dose: pressure in hPa, TMR in percent, TPR typed as a
+PDD, a PDD given for an SAD set-up, a misplaced decimal point in the readings at V<sub>2</sub> or at the other polarity,
+positive and negative values mixed in one series, T<sub>0</sub> in kelvin, a cavity length in mm, text where a number
+belongs, the energy typed as R<sub>50</sub>, or a cylindrical chamber at R<sub>50</sub> < 3 g/cm². Electrometers that show negative
+readings are handled: the dose depends only on the magnitude.
 
 ## Chambers
+
+### Photon beams
 
 **Rev.1 Table 16:** Capintec PR-06C · Exradin A1SL, A12, A12S, A18, A19, A26, A28 · IBA CC13, CC25, FC23-C,
 FC65-G, FC65-P · NE 2561/2611A, NE 2571 · PTW 30010, 30011, 30012, 30013, 31010, 31013, 31016 (PinPoint 3D),
@@ -219,10 +276,41 @@ For any other chamber, enter k<sub>Q,Q0</sub> directly (`kq_override`, `kq_sourc
 `trs398 chambers` lists all of them with their fit parameters. Look-up accepts model numbers and older names
 such as `30006`, `IC70`, `2611` or `600c`.
 
+### Electron beams
+
+| Calibrated in | Plane-parallel | Cylindrical (R<sub>50</sub> ≥ 3 g/cm²) |
+|---|---|---|
+| ⁶⁰Co (Table 20) | PTW 34001 Roos · IBA NACP-02 | NE 2571 · IBA FC65-G · Exradin A12, A19 · PTW 30012, 30013 |
+| An electron beam, or cross-calibrated (Table 21) | the two above · PTW 34045 Advanced Markus, 23343 Markus · IBA PPC40, PPC05 · Exradin A10, A11, P11 · Sun Nuclear SNC350p | the six above, derived from Table 20 |
+
+The SNC600c and SNC125c have no electron data here: cross-calibrate a plane-parallel chamber against one of the
+cylindrical chambers in the table.
+
 ## Validation
 
-`pytest` runs 176 tests. Among them:
+`pytest` runs 486 tests. The main one is a **grid of working conditions**, each compared with a second calculation
+that does not use the program's own calculation code (`tests/test_conditions.py`):
 
+| | Photons | Electrons |
+|---|---|---|
+| Chambers | all 23 of Table 16 | all 16 |
+| Beam quality | TPR<sub>20,10</sub> 0.56–0.82 | R<sub>50</sub> 1–10 g/cm² (from 3 for cylindrical), from R<sub>50</sub> or R<sub>50,ion</sub> |
+| Set-up | SSD and SAD, with and without FFF | SSD |
+| Calibration | ⁶⁰Co and photon beam | ⁶⁰Co and three electron beams |
+| Recombination | pulsed and pulsed-scanned, V<sub>1</sub>/V<sub>2</sub> = 2, 2.73, 3, 4, 5 | the same |
+| Polarity and units | both user polarities, positive and negative readings, Gy, cGy and mGy per nC | the same |
+| Conditions compared | **12 880** | **11 520** |
+| Largest difference in D<sub>w</sub> | below 10⁻⁹ | below 0.06 % (two ways to interpolate between table points) |
+
+This shows that the program calculates correctly from its data. It cannot show that the data match the official
+publication: see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for how the data were checked. Other tests:
+
+- 92 typical input mistakes, each of which must give an error and not a dose, and 33 departures from the code of
+  practice, each of which must give a warning.
+- The same inputs through TOML, JSON, the desktop form, the web app and every report give the same dose, and
+  the PDF contains every meter reading.
+- The electron fit parameters of Table 47 reproduce Table 20 within 0.0006, and Tables 20 and 21 agree
+  within 0.0002 for the two chambers listed in both.
 - Eq. (34) with the bundled a, b reproduces **all 322 tabulated k<sub>Q</sub> values** (23 chambers × 14 TPR
   columns of the consensus data set) to rounding.
 - The PTW rows match the published Rev.1 Table 16 digit for digit.
@@ -245,14 +333,16 @@ and +100 V, three temperature and pressure readings) is reproduced in `examples/
 | D<sub>w</sub>(z<sub>max</sub>), method of the worksheet | — | 1.0043 cGy/MU |
 | D<sub>w</sub>(z<sub>max</sub>), Rev.1 incl. k<sub>vol</sub> = 1.0012 | — | 1.0065 cGy/MU (+0.22 %) |
 
-See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for the details.
+See [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for the details. The electron part has **not** been compared with a
+clinical worksheet yet.
 
 ## Scope
 
-The scope is high-energy photon beams (Chapter 6), with a ⁶⁰Co or photon-beam calibration. The following are
+The scope is high-energy photon beams (Chapter 6) and high-energy electron beams (Chapter 7). The following are
 **not** covered:
 
-- electrons, protons, light ions and kilovoltage x-rays;
+- protons, light ions and kilovoltage x-rays;
+- FLASH and other very high dose-per-pulse beams;
 - small fields, TomoTherapy and CyberKnife (see TRS-483);
 - the Niatel/Jaffé recombination methods. Enter a k<sub>s</sub> you determined that way with `k_s_override`.
 

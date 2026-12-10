@@ -37,3 +37,18 @@ jobs:
           trs398 calibrate -i examples/6MV_SSD.toml --strict -q
           trs398 calibrate -i examples/10MV_FFF_SAD.toml -q --pdf fff.pdf
           trs398 calibrate -i examples/halcyon_6FFF_SSD.toml --strict -q --pdf halcyon.pdf
+          trs398 calibrate -i examples/electron_12MeV_Roos.toml --strict -q --pdf e12.pdf
+          trs398 calibrate -i examples/electron_6MeV_Roos_crosscal.toml --strict -q --pdf e6.pdf
+          trs398 calibrate -i examples/electron_18MeV_NE2571.toml --strict -q --pdf e18.pdf
+
+  web-app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+      - name: Install with Streamlit
+        run: python -m pip install -e ".[app,dev]"
+      - name: Web app gives the same results
+        run: python -m pytest -q tests/test_electrons.py -k web_app

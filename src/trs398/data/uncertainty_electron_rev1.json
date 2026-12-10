@@ -1,0 +1,35 @@
+{
+ "title": "Estimated relative standard uncertainty of Dw,Q at the reference depth in water for an electron beam",
+ "source": "IAEA TRS-398 Rev.1 (2024), Tables 24 and 25.",
+ "co60": {
+  "table": "Table 24: chamber calibration in 60Co gamma radiation",
+  "columns": {"cylindrical": "Cylindrical, R50 >= 3 g/cm2", "plane-parallel": "Plane parallel, R50 >= 2 g/cm2"},
+  "steps": [
+   {"step": "Step 1: standards laboratory",
+    "components": [["N_D,w calibration of secondary standard at PSDL", 0.5, 0.5],
+                   ["Long term stability of secondary standard", 0.1, 0.1],
+                   ["N_D,w calibration of user dosimeter at SSDL", 0.4, 0.4]],
+    "combined": [0.6, 0.6]},
+   {"step": "Step 2: user electron beam",
+    "components": [["Long term stability of user dosimeter", 0.2, 0.4],
+                   ["Establishment of reference conditions", 0.3, 0.3],
+                   ["Dosimeter reading M_Q relative to beam monitor", 0.3, 0.3],
+                   ["Correction for influence quantities k_i", 0.3, 0.3],
+                   ["Beam quality correction k_Q (Appendix II)", 0.7, 0.7],
+                   ["Applicability of k_Q to beam-chamber combination", 0.2, 0.2]],
+    "combined": [0.9, 1.0]}
+  ],
+  "combined_total": [1.1, 1.2],
+  "combined_total_2000": [1.6, 2.1]
+ },
+ "electron": {
+  "table": "Table 25: chamber calibration in a high-energy electron beam",
+  "columns": {"cylindrical": "Cylindrical, R50 >= 3 g/cm2", "plane-parallel": "Plane parallel, R50 >= 2 g/cm2"},
+  "steps": [
+   {"step": "Step 2: user electron beam", "components": [], "combined": [0.6, 0.7]}
+  ],
+  "combined_total": [0.8, 0.9],
+  "combined_total_2000": [1.4, 1.4],
+  "note": "Only the combined values of Table 25 are reproduced here."
+ }
+}

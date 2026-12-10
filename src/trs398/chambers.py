@@ -19,7 +19,8 @@ from .constants import TPR_CO60, TPR_TABLE_MAX, TPR_TABLE_MIN
 class ChamberNotFound(LookupError):
     """Raised when a chamber name cannot be resolved. ``suggestions`` holds close matches."""
 
-    def __init__(self, query: str, suggestions: list["Chamber"] | None = None, ambiguous: bool = False):
+    def __init__(self, query: str, suggestions: list["Chamber"] | None = None, ambiguous: bool = False,
+                 message: str = ""):
         self.query = query
         self.suggestions = suggestions or []
         self.ambiguous = ambiguous
@@ -30,7 +31,7 @@ class ChamberNotFound(LookupError):
             msg = f"No chamber called {query!r}. Did you mean: {names}?"
         else:
             msg = f"No chamber called {query!r} in the chamber list"
-        super().__init__(msg)
+        super().__init__(message or msg)
 
 
 @dataclass(frozen=True)
@@ -155,7 +156,7 @@ def rev1_chambers() -> tuple[Chamber, ...]:
 
 def find_chambers(query: str, limit: int = 5) -> list[Chamber]:
     """Chambers whose names resemble ``query``, best first."""
-    q = _norm(query)
+    q = _norm(str(query))
     if not q:
         return []
     exact, partial = [], []
@@ -185,7 +186,7 @@ def get_chamber(query: "str | Chamber") -> Chamber:
     """
     if isinstance(query, Chamber):
         return query
-    q = _norm(query)
+    q = _norm(str(query))
     exact = [ch for ch in all_chambers() if q in ch.search_keys()]
     if len(exact) == 1:
         return exact[0]

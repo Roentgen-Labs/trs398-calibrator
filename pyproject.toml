@@ -5,13 +5,13 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "trs398"
 dynamic = ["version"]
-description = "IAEA TRS-398 Rev.1 (2024) reference dosimetry calculator for high-energy photon beams"
+description = "IAEA TRS-398 Rev.1 (2024) reference dosimetry calculator for high-energy photon and electron beams"
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 authors = [{ name = "Roentgen Labs" }]
-keywords = ["medical physics", "radiotherapy", "dosimetry", "TRS-398", "IAEA", "linac", "calibration", "kQ", "FFF", "PDF"]
+keywords = ["medical physics", "radiotherapy", "dosimetry", "TRS-398", "IAEA", "linac", "calibration", "kQ", "FFF", "electron beam", "R50", "PDF"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Intended Audience :: Healthcare Industry",

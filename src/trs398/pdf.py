@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Iterable, Sequence
 
-from . import __version__, data
+from . import __version__
 
 A4 = (595.28, 841.89)
 Color = tuple[float, float, float]
@@ -396,15 +396,79 @@ def _status(r) -> tuple[str, tuple[Color, Color]]:
     return "Outside tolerance", BAD
 
 
+def _photon_sections(r) -> tuple[list, list]:
+    """Worksheet sections 1 and 2 for a photon beam."""
+    i = r.inputs
+    cal_tpr = i._calibration_tpr()
+    s1 = [
+        ("Beam", f"{i.nominal_energy or '-'}" + (" FFF" if i.fff and "FFF" not in i.nominal_energy.upper() else "")
+         + ("" if i.fff else ", flattened")),
+        ("Beam quality", f"TPR_{{20,10}} = {i.tpr2010:.3f}"),
+        ("Set-up", f"{i.setup} = {i.distance_cm:g} cm"),
+        ("Field size", f"{i.field_size_cm:g} cm x {i.field_size_cm:g} cm"),
+        ("Reference depth", f"z_{{ref}} = {i.z_ref:g} g/cm\u00b2"),
+    ]
+    if i.nominal_dose_rate:
+        s1.append(("Nominal dose rate", f"{i.nominal_dose_rate:g} MU/min"))
+    s1.append(("Phantom", i.phantom or "Water"))
+    s2 = [
+        ("Chamber", r.chamber.name + (f", s/n {i.chamber_serial}" if i.chamber_serial else "")),
+        ("Electrometer", (i.electrometer or "-") + (f", s/n {i.electrometer_serial}" if i.electrometer_serial else "")),
+        ("N_{D,w,Q0}", f"{i.ndw:.6g} {i.ndw_unit_label()}"),
+        ("Calibration quality", "^{60}Co" if cal_tpr is None else f"photon beam, TPR_{{20,10}} = {cal_tpr:.3f}"),
+        ("Laboratory / date", f"{i.calibration_laboratory or '-'} / {i.calibration_date or '-'}"),
+        ("Reference T_{0} / P_{0}", f"{i.t0_c:g} \u00b0C / {i.p0_kpa:.3f} kPa ({i.p0_kpa * 10:.1f} hPa)"),
+        ("Voltage / polarity", f"{(i.polarizing_voltage or i.v1 or 0):g} V / "
+         + ("positive" if i.user_polarity == "+" else "negative") + " (user)"),
+    ]
+    return s1, s2
+
+
+def _electron_sections(r) -> tuple[list, list]:
+    """Worksheet sections 1 and 2 for an electron beam."""
+    i, ch = r.inputs, r.chamber
+    s1 = [
+        ("Beam", i.nominal_energy or "-"),
+        ("Beam quality", f"R_{{50}} = {r.r50:.3f} g/cm\u00b2"),
+        ("  basis", "depth-dose curve" if i.i50 is None else f"R_{{50,ion}} = {i.i50:g} g/cm\u00b2, Eq. (37)"),
+        ("Reference depth", f"z_{{ref}} = {r.z_ref:.2f} g/cm\u00b2 (0.6 R_{{50}} - 0.1)" if i.z_ref is None
+         else f"z_{{ref}} = {r.z_ref:.2f} g/cm\u00b2 (entered)"),
+        ("SSD / field size", f"{i.ssd_cm:g} cm / {i.field_size_cm:g} cm x {i.field_size_cm:g} cm"),
+    ]
+    if i.applicator:
+        s1.append(("Applicator", i.applicator))
+    if i.nominal_dose_rate:
+        s1.append(("Nominal dose rate", f"{i.nominal_dose_rate:g} MU/min"))
+    s1.append(("Phantom", i.phantom or "Water"))
+    s2 = [
+        ("Chamber", f"{ch.name}" + (f", s/n {i.chamber_serial}" if i.chamber_serial else "")),
+        ("Chamber position", (f"axis at {r.z_chamber:.2f} g/cm\u00b2 (z_{{ref}} + 0.5 r_{{cyl}})" if ch.cylindrical
+                              else f"window inner surface at {r.z_chamber:.2f} g/cm\u00b2")),
+        ("Electrometer", (i.electrometer or "-") + (f", s/n {i.electrometer_serial}" if i.electrometer_serial else "")),
+        ("N_{D,w,Q0}", f"{i.ndw:.6g} {i.ndw_unit_label()}"),
+        ("Calibration quality", "^{60}Co" if r.calibration_r50 is None
+         else f"electron beam, R_{{50}} = {r.calibration_r50:.2f} g/cm\u00b2"),
+        ("Laboratory / date", f"{i.calibration_laboratory or '-'} / {i.calibration_date or '-'}"),
+        ("Reference T_{0} / P_{0}", f"{i.t0_c:g} \u00b0C / {i.p0_kpa:.3f} kPa ({i.p0_kpa * 10:.1f} hPa)"),
+        ("Voltage / polarity", f"{(i.polarizing_voltage or i.v1 or 0):g} V / "
+         + ("positive" if i.user_polarity == "+" else "negative") + " (user)"),
+    ]
+    if i.calibration_method:
+        s2.insert(5, ("  method", i.calibration_method))
+    return s1, s2
+
+
 def worksheet_pdf(r, created: datetime | None = None) -> bytes:
-    """Render a :class:`~trs398.calibration.CalibrationResult` as an A4 PDF worksheet."""
-    from .report import decimals, reading_sets
+    """Render a photon or electron calibration result as an A4 PDF worksheet."""
+    from .report import decimals, modality, reading_sets, uncertainty_budget
 
     i = r.inputs
+    electron = modality(r) == "electron"
+    kind = modality(r)
     unit = i.reading_unit or "nC"
     created = created or datetime.now()
     when = i.date or created.strftime("%Y-%m-%d")
-    beam = " ".join(x for x in (i.accelerator, i.nominal_energy) if x) or "Photon beam"
+    beam = " ".join(x for x in (i.accelerator, i.nominal_energy) if x) or f"{kind.capitalize()} beam"
     lay = _Layout(f"trs398 {__version__}  |  IAEA TRS-398 Rev.1 (2024)  |  generated {created:%Y-%m-%d %H:%M}",
                   f"TRS-398 Rev.1 worksheet  |  {beam}  |  {when}")
     c = lay.c
@@ -412,8 +476,8 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
 
     # -- title band --------------------------------------------------------------------------
     c.rect(L, lay.y, W, 58, fill=BAND)
-    c.text(L + 12, lay.y + 21, "Absorbed dose to water in a high-energy photon beam", 14, "bold", INK)
-    c.text(L + 12, lay.y + 36, "Reference dosimetry worksheet  |  IAEA TRS-398 Rev.1 (2024), Chapter 6", 8.5, "regular", MUTED)
+    c.text(L + 12, lay.y + 21, f"Absorbed dose to water in a high-energy {kind} beam", 14, "bold", INK)
+    c.text(L + 12, lay.y + 36, f"Reference dosimetry worksheet  |  IAEA TRS-398 Rev.1 (2024), Chapter {7 if electron else 6}", 8.5, "regular", MUTED)
     c.text(L + 12, lay.y + 50, beam, 9, "bold", ACCENT)
     if i.institution:
         c.text(R - 12, lay.y + 36, _fit(i.institution, W * 0.38, 9.5, "bold"), 9.5, "bold", INK, "right")
@@ -443,28 +507,7 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
     lay.y += 52
 
     # -- 1 & 2 side by side ----------------------------------------------------------------------
-    cal_tpr = i._calibration_tpr()
-    s1 = [
-        ("Beam", f"{i.nominal_energy or '-'}" + (" FFF" if i.fff and "FFF" not in i.nominal_energy.upper() else "")
-         + ("" if i.fff else ", flattened")),
-        ("Beam quality", f"TPR_{{20,10}} = {i.tpr2010:.3f}"),
-        ("Set-up", f"{i.setup} = {i.distance_cm:g} cm"),
-        ("Field size", f"{i.field_size_cm:g} cm x {i.field_size_cm:g} cm"),
-        ("Reference depth", f"z_{{ref}} = {i.z_ref:g} g/cm\u00b2"),
-    ]
-    if i.nominal_dose_rate:
-        s1.append(("Nominal dose rate", f"{i.nominal_dose_rate:g} MU/min"))
-    s1.append(("Phantom", i.phantom or "Water"))
-    s2 = [
-        ("Chamber", r.chamber.name + (f", s/n {i.chamber_serial}" if i.chamber_serial else "")),
-        ("Electrometer", (i.electrometer or "-") + (f", s/n {i.electrometer_serial}" if i.electrometer_serial else "")),
-        ("N_{D,w,Q0}", f"{i.ndw:.6g} {i.ndw_unit_label()}"),
-        ("Calibration quality", "^{60}Co" if cal_tpr is None else f"photon beam, TPR_{{20,10}} = {cal_tpr:.3f}"),
-        ("Laboratory / date", f"{i.calibration_laboratory or '-'} / {i.calibration_date or '-'}"),
-        ("Reference T_{0} / P_{0}", f"{i.t0_c:g} \u00b0C / {i.p0_kpa:.3f} kPa ({i.p0_kpa * 10:.1f} hPa)"),
-        ("Voltage / polarity", f"{(i.polarizing_voltage or i.v1 or 0):g} V / "
-         + ("positive" if i.user_polarity == "+" else "negative") + " (user)"),
-    ]
+    s1, s2 = (_electron_sections(r) if electron else _photon_sections(r))
     half = (W - 16) / 2
     lay.section_pair("1. Treatment unit and reference conditions", "2. Chamber, electrometer, calibration",
                      L + half + 16)
@@ -528,7 +571,9 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
                     + (f"; cross-check {rec.cross_check:.5f} ({rec.cross_check_method})" if rec.cross_check else ""))
     else:
         ks_basis = "not measured (assumed 1)"
-    if i.fff:
+    if electron:
+        kvol_basis = ""
+    elif i.fff:
         kvol_basis = (f"FFF: 1 + (0.0062 TPR_{{20,10}} - 0.0036)(100/SDD)^{{2}} L^{{2}}, "
                       f"L = {r.cavity_length_cm:g} cm, SDD = {r.sdd_cm:g} cm")
     else:
@@ -542,36 +587,48 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
         ["k_{pol}", f"{r.k_pol:.5f}", pol_basis],
         ["k_{s}", f"{r.k_s:.5f}", ks_basis],
         ["k_{vol}", f"{r.k_vol:.5f}", kvol_basis],
-        ["M_{Q}", f"{r.m_q:.6g}", f"{unit}/MU = (M_{{raw}} / MU) \u00d7 k_{{TP}} k_{{elec}} k_{{pol}} k_{{s}} k_{{vol}}, "
-                                  f"with M_{{raw}} / MU = {r.m_per_mu:.6g} {unit}/MU"],
+        ["M_{Q}", f"{r.m_q:.6g}", f"{unit}/MU = (M_{{raw}} / MU) \u00d7 k_{{TP}} k_{{elec}} k_{{pol}} k_{{s}}"
+                                  + ("" if electron else " k_{vol}") + f", with M_{{raw}} / MU = {r.m_per_mu:.6g} {unit}/MU"],
     ]
+    if electron:
+        del crows[-2]  # no volume-averaging correction in electron beams
     lay.table(ccols, crows, bold_rows=(len(crows) - 1,), bold_cols=2)
 
     # -- 5. kQ and dose ---------------------------------------------------------------------------
     lay.section("5. Beam quality correction and absorbed dose to water")
     s5 = [("k_{Q,Q0}", f"{r.kq:.4f}   [{r.kq_method}]")]
-    if r.kq_fit is not None and abs(r.kq_fit - r.kq) > 1e-9:
-        s5.append(("  fit for this chamber", f"{r.kq_fit:.4f}  ({r.chamber.source})"))
-    if r.kq_table is not None:
-        s5.append(("  Table 16 (check)", f"{r.kq_table:.4f}  (linear interpolation)"))
-    if r.kq_similar is not None:
-        s5.append(("  similar chamber (check)", f"{r.kq_similar[1]:.4f}  ({r.kq_similar[0]}, Rev.1)"))
-    if r.kq_legacy_2000 is not None:
-        s5.append(("  TRS-398 (2000), superseded", f"{r.kq_legacy_2000:.4f}  (Rev.1 changes D_w by "
-                                                   f"{r.legacy_dose_change_pct:+.2f} %)"))
+    if electron:
+        if r.kq_rev1 is not None and abs(r.kq_rev1 - r.kq) > 1e-9:
+            s5.append(("  Rev.1 value", f"{r.kq_rev1:.4f}"))
+        if r.kq_qint_user is not None:
+            s5.append(("  k_{Q,Qint} at Q / Q_{0}", f"{r.kq_qint_user:.4f} / {r.kq_qint_calibration:.4f}  "
+                                                     f"({r.chamber.qint_source})"))
+        if r.kq_fit_published is not None:
+            s5.append(("  Eq. (98)/(99) (check)", f"{r.kq_fit_published:.4f}  (Table 47 parameters)"))
+    else:
+        if r.kq_fit is not None and abs(r.kq_fit - r.kq) > 1e-9:
+            s5.append(("  fit for this chamber", f"{r.kq_fit:.4f}  ({r.chamber.source})"))
+        if r.kq_table is not None:
+            s5.append(("  Table 16 (check)", f"{r.kq_table:.4f}  (linear interpolation)"))
+        if r.kq_similar is not None:
+            s5.append(("  similar chamber (check)", f"{r.kq_similar[1]:.4f}  ({r.kq_similar[0]}, Rev.1)"))
+        if r.kq_legacy_2000 is not None:
+            s5.append(("  TRS-398 (2000), superseded", f"{r.kq_legacy_2000:.4f}  (Rev.1 changes D_w by "
+                                                       f"{r.legacy_dose_change_pct:+.2f} %)"))
     s5.append(("N_{D,w,Q0}", f"{r.ndw_gy:.6g} Gy/{unit}"))
     s5.append(("D_{w,Q}(z_{ref})", f"M_{{Q}} N_{{D,w,Q0}} k_{{Q,Q0}} = {r.dose_zref_gy_per_mu:.6f} Gy/MU = "
                                    f"{r.dose_zref_cgy_per_mu:.4f} cGy/MU  ({r.dose_zref_cgy_per_mu * i.monitor_units:.2f} cGy "
                                    f"for {i.monitor_units:g} MU)"))
     if r.dose_zmax_cgy_per_mu is not None:
-        if i.setup == "SSD":
-            s5.append(("PDD(z_{ref})", f"{i.pdd_zref:.2f} % (10 cm x 10 cm, SSD {i.distance_cm:g} cm)"))
+        if electron or i.setup == "SSD":
+            ssd, fs = (i.ssd_cm, i.field_size_cm) if electron else (i.distance_cm, 10)
+            s5.append(("PDD(z_{ref})", f"{i.pdd_zref:.2f} % ({fs:g} cm x {fs:g} cm, SSD {ssd:g} cm)"))
             s5.append(("D_{w,Q}(z_{max})", f"100 \u00d7 D_{{w,Q}}(z_{{ref}}) / PDD = {r.dose_zmax_cgy_per_mu:.4f} cGy/MU"
-                                           + (f" at z_max = {i.z_max:g} g/cm\u00b2" if i.z_max else "")))
+                                           + (f" at z_{{max}} = {i.z_max:g} g/cm\u00b2" if i.z_max else "")))
         else:
             s5.append(("TMR(z_{ref})", f"{i.tmr_zref:.4f} (10 cm x 10 cm)"))
             s5.append(("D_{w,Q}(z_{max})", f"D_{{w,Q}}(z_{{ref}}) / TMR = {r.dose_zmax_cgy_per_mu:.4f} cGy/MU"
-                                           + (f" at z_max = {i.z_max:g} g/cm\u00b2" if i.z_max else "")))
+                                           + (f" at z_{{max}} = {i.z_max:g} g/cm\u00b2" if i.z_max else "")))
     if r.deviation_pct is not None:
         s5.append(("Output check", f"expected {i.expected_cgy_per_mu:g} cGy/MU; deviation {r.deviation_pct:+.2f} % "
                                    f"(tolerance \u00b1{i.tolerance_pct:g} %): {label.lower()}"))
@@ -592,13 +649,13 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
             lay.y += 4 + 11 * len(lines)
 
     # -- 7. uncertainty ------------------------------------------------------------------------------
-    unc = data.uncertainty()
-    lay.section("7. Relative standard uncertainty of D_{w,Q} (Rev.1 Table 17, typical values)", keep=60)
+    unc = uncertainty_budget(r)
+    lay.section(f"7. Relative standard uncertainty of D_{{w,Q}} ({unc['title']}, typical values)", keep=60)
     ucols = [_Col("Component", W - 70), _Col("u (%)", 70, "right")]
     urows = []
     for step in unc["steps"]:
         urows.append([step["step"], f"{step['combined']:.1f}"])
-    urows.append(["Combined standard uncertainty of D_{w,Q} (k = 1); 1.5 % in the 2000 edition",
+    urows.append([f"Combined standard uncertainty of D_{{w,Q}} (k = 1); {unc['combined_total_2000']:.1f} % in the 2000 edition",
                   f"{unc['combined_total']:.1f}"])
     lay.table(ucols, urows, bold_rows=(len(urows) - 1,))
 
@@ -622,5 +679,5 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
 
     canvas = lay.finish()
     title = f"TRS-398 Rev.1 worksheet - {beam} - {when}"
-    return canvas.to_bytes(title=title, author=i.user, subject="Absorbed dose to water, high-energy photon beam",
+    return canvas.to_bytes(title=title, author=i.user, subject=f"Absorbed dose to water, high-energy {kind} beam",
                            created=created)

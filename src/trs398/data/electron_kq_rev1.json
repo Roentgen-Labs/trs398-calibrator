@@ -1,0 +1,678 @@
+{
+ "title": "kQ and kQ,Qint for high-energy electron beams",
+ "source": "IAEA TRS-398 Rev.1 (2024): Table 20 (kQ, chambers calibrated in 60Co), Table 21 (kQ,Qint, chambers calibrated in electron beams, Qint: R50 = 7.5 g/cm2) and Table 47 (fit parameters, Eqs (98)-(99)). Transcribed from images of the printed tables, see docs/DATA_SOURCES.md.",
+ "transcribed_from": "Images of the printed tables in the IAEA/ICTP training course (Trieste, Nov 2025) and the ACPSEM-ARPANSA Rev.1 webinar (May 2024); Table 20 rows appear in both and agree.",
+ "r50_columns": [
+  1.0,
+  1.4,
+  2.0,
+  2.5,
+  3.0,
+  3.5,
+  4.0,
+  4.5,
+  5.0,
+  5.5,
+  6.0,
+  7.0,
+  8.0,
+  10.0
+ ],
+ "qint_r50": 7.5,
+ "equations": {
+  "plane-parallel": "kQ = a + b exp(-R50/c)  (Rev.1 Eq. 98)",
+  "cylindrical": "kQ = a + b R50^(-c)  (Rev.1 Eq. 99)"
+ },
+ "interpolation": "fit + linear interpolation of the residuals between tabulated R50: exact at every tabulated value, Rev.1 functional form in between",
+ "chambers": [
+  {
+   "id": "ptw_34001",
+   "name": "PTW 34001 Roos",
+   "manufacturer": "PTW",
+   "model": "34001 Roos",
+   "type": "plane-parallel",
+   "aliases": [
+    "Roos",
+    "34001",
+    "PTW Roos",
+    "Roos 34001"
+   ],
+   "kq_co60": [
+    0.9743,
+    0.9645,
+    0.9518,
+    0.9428,
+    0.9349,
+    0.9281,
+    0.9222,
+    0.9171,
+    0.9127,
+    0.9088,
+    0.9055,
+    0.9001,
+    0.896,
+    0.8907
+   ],
+   "fit_co60": {
+    "a": 0.883745,
+    "b": 0.120437,
+    "c": 3.504814,
+    "max_residual": 3.8e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "fit_co60_published": {
+    "a": 0.884,
+    "b": 0.12,
+    "c": 3.511,
+    "source": "TRS-398 Rev.1 Table 47"
+   },
+   "kq_qint": [
+    1.0851,
+    1.0742,
+    1.06,
+    1.05,
+    1.0412,
+    1.0337,
+    1.0271,
+    1.0214,
+    1.0164,
+    1.0122,
+    1.0084,
+    1.0024,
+    0.9979,
+    0.9919
+   ],
+   "fit_qint": {
+    "a": 0.984135,
+    "b": 0.134202,
+    "c": 3.510838,
+    "max_residual": 5.5e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "iba_nacp02",
+   "name": "IBA NACP-02",
+   "manufacturer": "IBA",
+   "model": "NACP-02",
+   "type": "plane-parallel",
+   "aliases": [
+    "NACP",
+    "NACP02",
+    "NACP 02",
+    "Scanditronix NACP-02"
+   ],
+   "kq_co60": [
+    0.9679,
+    0.958,
+    0.9451,
+    0.936,
+    0.9281,
+    0.9214,
+    0.9155,
+    0.9104,
+    0.9061,
+    0.9023,
+    0.899,
+    0.8938,
+    0.8899,
+    0.8848
+   ],
+   "fit_co60": {
+    "a": 0.878466,
+    "b": 0.119997,
+    "c": 3.401724,
+    "max_residual": 4.7e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "fit_co60_published": {
+    "a": 0.879,
+    "b": 0.12,
+    "c": 3.398,
+    "source": "TRS-398 Rev.1 Table 47"
+   },
+   "kq_qint": [
+    1.0855,
+    1.0743,
+    1.0599,
+    1.0497,
+    1.0409,
+    1.0332,
+    1.0267,
+    1.021,
+    1.0161,
+    1.0119,
+    1.0082,
+    1.0023,
+    0.998,
+    0.9923
+   ],
+   "fit_qint": {
+    "a": 0.985196,
+    "b": 0.134589,
+    "c": 3.398179,
+    "max_residual": 5.1e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "ptw_34045",
+   "name": "PTW 34045 Advanced Markus",
+   "manufacturer": "PTW",
+   "model": "34045 Advanced Markus",
+   "type": "plane-parallel",
+   "aliases": [
+    "Advanced Markus",
+    "34045",
+    "Adv Markus"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.0861,
+    1.0747,
+    1.0601,
+    1.0498,
+    1.0409,
+    1.0332,
+    1.0266,
+    1.0209,
+    1.016,
+    1.0118,
+    1.0082,
+    1.0023,
+    0.998,
+    0.9924
+   ],
+   "fit_qint": {
+    "a": 0.985565,
+    "b": 0.135454,
+    "c": 3.349668,
+    "max_residual": 4.8e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "ptw_23343",
+   "name": "PTW 23343 Markus",
+   "manufacturer": "PTW",
+   "model": "23343 Markus",
+   "type": "plane-parallel",
+   "aliases": [
+    "Markus",
+    "23343"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.0705,
+    1.062,
+    1.0507,
+    1.0425,
+    1.0354,
+    1.0291,
+    1.0236,
+    1.0188,
+    1.0146,
+    1.0108,
+    1.0076,
+    1.0022,
+    0.9981,
+    0.9924
+   ],
+   "fit_qint": {
+    "a": 0.984208,
+    "b": 0.112096,
+    "c": 3.826819,
+    "max_residual": 4.2e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "iba_ppc40",
+   "name": "IBA PPC40",
+   "manufacturer": "IBA",
+   "model": "PPC40",
+   "type": "plane-parallel",
+   "aliases": [
+    "PPC40",
+    "PPC 40"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.0826,
+    1.0721,
+    1.0583,
+    1.0485,
+    1.0401,
+    1.0327,
+    1.0263,
+    1.0208,
+    1.016,
+    1.0118,
+    1.0082,
+    1.0024,
+    0.998,
+    0.9922
+   ],
+   "fit_qint": {
+    "a": 0.98468,
+    "b": 0.130248,
+    "c": 3.50736,
+    "max_residual": 4.7e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "iba_ppc05",
+   "name": "IBA PPC05",
+   "manufacturer": "IBA",
+   "model": "PPC05",
+   "type": "plane-parallel",
+   "aliases": [
+    "PPC05",
+    "PPC 05",
+    "PPC5"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.0647,
+    1.0572,
+    1.0474,
+    1.0401,
+    1.0337,
+    1.0279,
+    1.0229,
+    1.0183,
+    1.0143,
+    1.0107,
+    1.0076,
+    1.0022,
+    0.998,
+    0.9921
+   ],
+   "fit_qint": {
+    "a": 0.982198,
+    "b": 0.104433,
+    "c": 4.239411,
+    "max_residual": 5.9e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "exradin_a10",
+   "name": "Exradin A10",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A10",
+   "type": "plane-parallel",
+   "aliases": [
+    "A10"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.0714,
+    1.0611,
+    1.0482,
+    1.0393,
+    1.0317,
+    1.0254,
+    1.02,
+    1.0155,
+    1.0117,
+    1.0085,
+    1.0058,
+    1.0016,
+    0.9986,
+    0.995
+   ],
+   "fit_qint": {
+    "a": 0.991293,
+    "b": 0.112713,
+    "c": 2.926085,
+    "max_residual": 4.6e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "exradin_a11",
+   "name": "Exradin A11",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A11",
+   "type": "plane-parallel",
+   "aliases": [
+    "A11"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.072,
+    1.0615,
+    1.0483,
+    1.0393,
+    1.0316,
+    1.0252,
+    1.0199,
+    1.0154,
+    1.0116,
+    1.0084,
+    1.0057,
+    1.0016,
+    0.9987,
+    0.9952
+   ],
+   "fit_qint": {
+    "a": 0.991744,
+    "b": 0.113796,
+    "c": 2.862007,
+    "max_residual": 4.8e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "exradin_p11",
+   "name": "Exradin P11",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin P11",
+   "type": "plane-parallel",
+   "aliases": [
+    "P11"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.1113,
+    1.0944,
+    1.0733,
+    1.059,
+    1.0472,
+    1.0373,
+    1.0291,
+    1.0223,
+    1.0167,
+    1.012,
+    1.0081,
+    1.0022,
+    0.9982,
+    0.9934
+   ],
+   "fit_qint": {
+    "a": 0.989136,
+    "b": 0.177277,
+    "c": 2.685616,
+    "max_residual": 5.2e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "snc_350p",
+   "name": "Sun Nuclear SNC350p",
+   "manufacturer": "Sun Nuclear",
+   "model": "SNC350p",
+   "type": "plane-parallel",
+   "aliases": [
+    "SNC350p",
+    "SNC 350p",
+    "350p"
+   ],
+   "kq_co60": null,
+   "kq_qint": [
+    1.0851,
+    1.0742,
+    1.06,
+    1.05,
+    1.0412,
+    1.0337,
+    1.0271,
+    1.0214,
+    1.0164,
+    1.0122,
+    1.0084,
+    1.0024,
+    0.9979,
+    0.9919
+   ],
+   "fit_qint": {
+    "a": 0.984135,
+    "b": 0.134202,
+    "c": 3.510838,
+    "max_residual": 5.5e-05,
+    "source": "least-squares fit of the Table 21 row in the Rev.1 Eq. (98) form (this project)"
+   }
+  },
+  {
+   "id": "ne_2571",
+   "name": "NE 2571 Farmer",
+   "manufacturer": "NE Technology",
+   "model": "2571",
+   "type": "cylindrical",
+   "aliases": [
+    "NE2571",
+    "2571",
+    "NE 2571A",
+    "2571A"
+   ],
+   "cavity_radius_mm": 3.2,
+   "kq_co60": [
+    null,
+    null,
+    null,
+    null,
+    0.9297,
+    0.9248,
+    0.921,
+    0.9181,
+    0.9157,
+    0.9137,
+    0.9121,
+    0.9095,
+    0.9075,
+    0.9047
+   ],
+   "fit_co60": {
+    "a": 0.892401,
+    "b": 0.102746,
+    "c": 0.92201,
+    "max_residual": 3.9e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "fit_co60_published": {
+    "a": 0.892,
+    "b": 0.103,
+    "c": 0.92,
+    "source": "TRS-398 Rev.1 Table 47"
+   },
+   "kq_qint": null
+  },
+  {
+   "id": "iba_fc65g",
+   "name": "IBA FC65-G Farmer",
+   "manufacturer": "IBA",
+   "model": "FC65-G",
+   "type": "cylindrical",
+   "aliases": [
+    "FC65G",
+    "FC65 G",
+    "Wellhofer FC65-G",
+    "IC70"
+   ],
+   "cavity_radius_mm": 3.1,
+   "kq_co60": [
+    null,
+    null,
+    null,
+    null,
+    0.9328,
+    0.9279,
+    0.9241,
+    0.921,
+    0.9184,
+    0.9163,
+    0.9144,
+    0.9114,
+    0.909,
+    0.9055
+   ],
+   "fit_co60": {
+    "a": 0.884354,
+    "b": 0.103195,
+    "c": 0.688432,
+    "max_residual": 3.3e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "fit_co60_published": {
+    "a": 0.884,
+    "b": 0.103,
+    "c": 0.68,
+    "source": "TRS-398 Rev.1 Table 47"
+   },
+   "kq_qint": null
+  },
+  {
+   "id": "exradin_a12",
+   "name": "Exradin A12 Farmer",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A12",
+   "type": "cylindrical",
+   "aliases": [
+    "A12"
+   ],
+   "cavity_radius_mm": 3.05,
+   "kq_co60": [
+    null,
+    null,
+    null,
+    null,
+    0.9353,
+    0.9304,
+    0.9264,
+    0.9232,
+    0.9205,
+    0.9182,
+    0.9163,
+    0.913,
+    0.9104,
+    0.9066
+   ],
+   "fit_co60": {
+    "a": 0.880357,
+    "b": 0.107994,
+    "c": 0.614735,
+    "max_residual": 4.7e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "fit_co60_published": {
+    "a": 0.88,
+    "b": 0.108,
+    "c": 0.607,
+    "source": "TRS-398 Rev.1 Table 47"
+   },
+   "kq_qint": null
+  },
+  {
+   "id": "exradin_a19",
+   "name": "Exradin A19 Farmer",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A19",
+   "type": "cylindrical",
+   "aliases": [
+    "A19"
+   ],
+   "cavity_radius_mm": 3.05,
+   "kq_co60": [
+    null,
+    null,
+    null,
+    null,
+    0.932,
+    0.9273,
+    0.9236,
+    0.9205,
+    0.9178,
+    0.9156,
+    0.9136,
+    0.9103,
+    0.9077,
+    0.9036
+   ],
+   "fit_co60": {
+    "a": 0.869343,
+    "b": 0.108631,
+    "c": 0.501044,
+    "max_residual": 4.2e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "kq_qint": null
+  },
+  {
+   "id": "ptw_30013",
+   "name": "PTW 30013 Farmer",
+   "manufacturer": "PTW",
+   "model": "30013",
+   "type": "cylindrical",
+   "aliases": [
+    "30013",
+    "PTW30013",
+    "30006"
+   ],
+   "cavity_radius_mm": 3.05,
+   "kq_co60": [
+    null,
+    null,
+    null,
+    null,
+    0.93,
+    0.9247,
+    0.921,
+    0.918,
+    0.9155,
+    0.9135,
+    0.9118,
+    0.909,
+    0.9068,
+    0.9037
+   ],
+   "fit_co60": {
+    "a": 0.889093,
+    "b": 0.103747,
+    "c": 0.849788,
+    "max_residual": 0.000173,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "kq_qint": null
+  },
+  {
+   "id": "ptw_30012",
+   "name": "PTW 30012 Farmer",
+   "manufacturer": "PTW",
+   "model": "30012",
+   "type": "cylindrical",
+   "aliases": [
+    "30012",
+    "PTW30012",
+    "30004"
+   ],
+   "cavity_radius_mm": 3.05,
+   "kq_co60": [
+    null,
+    null,
+    null,
+    null,
+    0.9384,
+    0.9331,
+    0.929,
+    0.9257,
+    0.923,
+    0.9207,
+    0.9187,
+    0.9156,
+    0.9131,
+    0.9094
+   ],
+   "fit_co60": {
+    "a": 0.888722,
+    "b": 0.110297,
+    "c": 0.726404,
+    "max_residual": 4.4e-05,
+    "source": "least-squares fit of the Table 20 row in the Rev.1 Eq. (98)/(99) form (this project)"
+   },
+   "kq_qint": null
+  }
+ ],
+ "cavity_radius_note": "Nominal inner cavity radii of the cylindrical chambers (TRS-398 chamber tables and manufacturer data), used only to place the chamber axis 0.5 r_cyl deeper than z_ref. A 0.1 mm error moves the chamber by 0.05 mm."
+}

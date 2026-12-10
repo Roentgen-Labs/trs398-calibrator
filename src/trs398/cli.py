@@ -14,6 +14,19 @@ from .beam_quality import kq_q0_from_intermediate, tpr2010_from_pdd10, tpr2010_f
 from .calibration import PhotonCalibration
 from .chambers import Chamber, ChamberNotFound, all_chambers, find_chambers, get_chamber
 from .corrections import k_pol, k_s, k_tp, k_vol_fff, k_vol_generic_table
+from .electrons import (
+    CYLINDRICAL_R50_MIN,
+    R50_MAX,
+    ElectronCalibration,
+    ElectronChamber,
+    calibration_from_dict,
+    cross_calibrate,
+    electron_chambers,
+    find_electron_chambers,
+    get_electron_chamber,
+    r50_from_i50,
+    z_ref_electron,
+)
 from .units import PRESSURE_UNITS, pressure_to_kpa
 
 EXAMPLE_SSD = """\
@@ -106,19 +119,63 @@ expected_cgy_per_mu = 1.0
 """
 
 
+EXAMPLE_ELECTRON = """\
+# TRS-398 Rev.1 worksheet inputs: 12 MeV electrons, plane-parallel chamber calibrated in 60Co (Table 20).
+# Illustrative numbers, not a real measurement.
+modality = "electron"
+
+[beam]
+accelerator = "Example linac"
+nominal_energy = "12 MeV"
+r50 = 5.02                  # g/cm2, from the depth-dose curve (or give i50 from depth ionization)
+ssd_cm = 100
+field_size_cm = 10
+applicator = "10 x 10 applicator"
+nominal_dose_rate = 300
+phantom = "Water tank"
+date = "2026-12-01"
+
+[chamber]
+chamber = "PTW 34001 Roos"
+ndw = 0.0835                # Gy/nC, 60Co calibration
+calibration_quality = "Co-60"
+calibration_date = "2025-06-10"
+polarizing_voltage = 200
+user_polarity = "+"
+
+[readings]
+monitor_units = 100
+readings = [12.792, 12.796, 12.794]
+temperature_c = 21.6
+pressure = 1002.0
+pressure_unit = "hPa"
+readings_minus = [12.812, 12.810, 12.814]
+v1 = 200
+v2 = 50
+readings_v2 = [12.581, 12.584, 12.582]
+beam_type = "pulsed"
+
+[dose]
+pdd_zref = 99.8             # percent, at z_ref = 0.6 R50 - 0.1 = 2.91 g/cm2
+z_max = 2.7
+expected_cgy_per_mu = 1.0
+tolerance_pct = 2.0
+"""
+
+
 # --------------------------------------------------------------------------------------------
 # input helpers
 
 
-def load_input(path: str | Path) -> PhotonCalibration:
-    """Read a TOML or JSON input file."""
+def load_input(path: str | Path) -> PhotonCalibration | ElectronCalibration:
+    """Read a TOML or JSON input file (photon or electron, see :func:`calibration_from_dict`)."""
     p = Path(path)
     text = p.read_text(encoding="utf-8")
     if p.suffix.lower() == ".json":
         values = json.loads(text)
     else:
         values = tomllib.loads(text)
-    return PhotonCalibration.from_dict(values)
+    return calibration_from_dict(values)
 
 
 def _parse_list(text: str) -> list[float]:
@@ -175,14 +232,16 @@ class _Prompter:
         return self.ask(f"{prompt} ({opts})", str, default,
                         check=lambda v: None if v in options else f"Choose one of: {opts}")
 
-    def chamber(self) -> Chamber:
+    def chamber(self, electron: bool = False) -> Any:
+        hint = "Roos, NACP-02, NE2571" if electron else "PTW 30013, NE2571, FC65-G"
         while True:
-            query = self.ask("Ionization chamber model (e.g. PTW 30013, NE2571, FC65-G; 'list' for all)")
+            query = self.ask(f"Ionization chamber model (e.g. {hint}; 'list' for all)")
+            options: list[Chamber] | list[ElectronChamber]
             if query.strip().lower() == "list":
-                options = list(all_chambers())
+                options = list(electron_chambers() if electron else all_chambers())
             else:
                 try:
-                    return get_chamber(query)
+                    return get_electron_chamber(query) if electron else get_chamber(query)
                 except ChamberNotFound as exc:
                     options = exc.suggestions
                     if not options:
@@ -201,11 +260,88 @@ class _Prompter:
                 return options[pick - 1]
 
 
+def _ask_measurement(p: _Prompter, unit: str, polarity: str, v1_default: float = 300.0,
+                     v2_default: float = 100.0) -> dict[str, Any]:
+    """Worksheet section 3, common to photons and electrons."""
+    pos = lambda v: None if v > 0 else "Must be positive"  # noqa: E731
+    p.say("\n3. Dosimeter readings")
+    readings = p.ask(f"Readings at V1, user polarity ({unit}, separate with spaces)", _parse_list,
+                     check=lambda v: None if v and all(x != 0 for x in v) else "Enter one or more non-zero readings")
+    mu = p.ask("Monitor units per reading", float, 100.0, pos)
+    temp = p.ask("Temperature (C)", float, check=lambda v: None if 0 <= v <= 50 else "Degrees Celsius, please")
+    p_unit = p.choose("Pressure unit", ["kPa", "hPa", "mbar", "mmHg"], "kPa")
+    press = pressure_to_kpa(p.ask(f"Pressure ({p_unit})", float, check=pos), p_unit)
+    rh = p.ask("Relative humidity % (Enter to skip)", float, allow_blank=True)
+    other = "-" if polarity == "+" else "+"
+    opp = p.ask(f"Readings at {other}V1 for the polarity correction (Enter to skip)", _parse_list, allow_blank=True)
+    v1 = p.ask("Normal polarizing voltage V1 (V, magnitude)", float, v1_default, pos)
+    v2 = p.ask("Reduced polarizing voltage V2 (V)", float, v2_default, lambda v: None if 0 < v < v1 else "Must be below V1")
+    rv2 = p.ask(f"Readings at V2 ({unit}, same MU; Enter to skip)", _parse_list, allow_blank=True)
+    beam_type = p.choose("Beam type", ["pulsed", "pulsed-scanned"], "pulsed")
+    return dict(readings=readings, monitor_units=mu, temperature_c=temp, pressure_kpa=press, humidity_pct=rh,
+                readings_plus=readings if polarity == "+" else opp, readings_minus=opp if polarity == "+" else readings,
+                v1=v1, v2=v2, readings_v2=rv2, beam_type=beam_type)
+
+
+def interactive_electron(inp: Callable[[str], str] = input, out=sys.stdout) -> ElectronCalibration:
+    """Guided entry of an electron-beam calibration (Rev.1 Chapter 7)."""
+    p = _Prompter(inp, out)
+    pos = lambda v: None if v > 0 else "Must be positive"  # noqa: E731
+    depth = lambda v: None if 0.5 <= v <= 20 else "A depth in g/cm2 (about 1-10), not the energy in MeV"  # noqa: E731
+    p.say("TRS-398 Rev.1 - absorbed dose to water in a high-energy electron beam")
+    p.say("Press Enter to accept the value in [brackets].\n")
+
+    p.say("1. Treatment unit and reference conditions")
+    accelerator = p.ask("Accelerator name", default="")
+    energy = p.ask("Nominal energy label (e.g. 12 MeV)", default="")
+    r50 = i50 = None
+    if p.yes("Do you have R50 from a depth-dose curve?", default=True):
+        r50 = quality = p.ask("R50 (g/cm2)", float, check=depth)
+    else:
+        i50 = p.ask("R50,ion from the depth-ionization curve (g/cm2)", float, check=depth)
+        quality = r50_from_i50(i50)
+    p.say(f"  R50 = {quality:.2f} g/cm2: measure at z_ref = 0.6 R50 - 0.1 = {z_ref_electron(quality):.2f} g/cm2, SSD 100 cm")
+    ssd = p.ask("SSD (cm)", float, 100.0, pos)
+    field_size = p.ask("Field size at the phantom surface (cm)", float, 10.0, pos)
+
+    p.say("\n2. Ionization chamber and electrometer")
+    while True:
+        chamber = p.chamber(electron=True)
+        if not (chamber.cylindrical and quality < CYLINDRICAL_R50_MIN):
+            break
+        p.say(f"  Rev.1 requires a plane-parallel chamber for R50 < {CYLINDRICAL_R50_MIN:g} g/cm2.")
+    p.say(f"  -> {chamber.name} ({chamber.type})")
+    unit = p.choose("Reading unit", ["nC", "rdg"], "nC")
+    dose_unit = p.choose("Unit of N_D,w,Q0 on the certificate", ["Gy", "cGy", "mGy"], "Gy")
+    ndw = p.ask(f"N_D,w,Q0 from the certificate ({dose_unit}/{unit})", float, check=pos)
+    cal_q: Any = "Co-60"
+    if not chamber.in_table20:
+        p.say(f"  Rev.1 has no 60Co kQ for the {chamber.name}: it must be calibrated in an electron beam.")
+    if not chamber.in_table20 or not p.yes("Calibrated in 60Co?", default=True):
+        cal_q = p.ask("R50 of the electron beam it was calibrated or cross-calibrated in (g/cm2)", float, check=depth)
+    t0 = p.ask("Reference temperature T0 on the certificate (C)", float, 20.0)
+    p0 = p.ask("Reference pressure P0 on the certificate (kPa)", float, 101.325, pos)
+    k_elec = p.ask("Electrometer calibration factor k_elec (1 if calibrated with the chamber)", float, 1.0, pos)
+    polarity = p.choose("Polarity used for measurements", ["+", "-"], "+")
+    v1, v2 = (300.0, 100.0) if chamber.cylindrical else (200.0, 50.0)
+    measured = _ask_measurement(p, unit, polarity, v1, v2)
+
+    p.say("\n5. Dose at z_max")
+    pdd = p.ask("PDD at z_ref (%, Enter to skip)", float, allow_blank=True)
+    expected = p.ask("Expected output at z_max (cGy/MU)", float, 1.0, pos)
+    return ElectronCalibration(
+        chamber=chamber, ndw=ndw, r50=r50, i50=i50, accelerator=accelerator, nominal_energy=energy,
+        ssd_cm=ssd, field_size_cm=field_size, reading_unit=unit, ndw_unit=f"{dose_unit}/{unit}",
+        calibration_quality=cal_q, t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity,
+        pdd_zref=pdd, expected_cgy_per_mu=expected, **measured)
+
+
 def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCalibration:
     """Guided entry of a calibration, section by section as on the Rev.1 worksheet."""
     p = _Prompter(inp, out)
     pos = lambda v: None if v > 0 else "Must be positive"  # noqa: E731
     p.say("TRS-398 Rev.1 - absorbed dose to water in a high-energy photon beam")
+    p.say("(For an electron beam, run: trs398 calibrate --electron)")
     p.say("Press Enter to accept the value in [brackets].\n")
 
     p.say("1. Treatment unit and reference conditions")
@@ -235,22 +371,7 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
     k_elec = p.ask("Electrometer calibration factor k_elec (1 if calibrated with the chamber)", float, 1.0, pos)
     polarity = p.choose("Polarity used for measurements", ["+", "-"], "+")
 
-    p.say("\n3. Dosimeter readings")
-    readings = p.ask(f"Readings at V1, user polarity ({unit}, separate with spaces)", _parse_list,
-                     check=lambda v: None if v and all(x != 0 for x in v) else "Enter one or more non-zero readings")
-    mu = p.ask("Monitor units per reading", float, 100.0, pos)
-    temp = p.ask("Temperature (C)", float, check=lambda v: None if 0 <= v <= 50 else "Degrees Celsius, please")
-    p_unit = p.choose("Pressure unit", ["kPa", "hPa", "mbar", "mmHg"], "kPa")
-    press = pressure_to_kpa(p.ask(f"Pressure ({p_unit})", float, check=pos), p_unit)
-    rh = p.ask("Relative humidity % (Enter to skip)", float, allow_blank=True)
-    other = "-" if polarity == "+" else "+"
-    opp = p.ask(f"Readings at {other}V1 for the polarity correction (Enter to skip)", _parse_list, allow_blank=True)
-    readings_plus = readings if polarity == "+" else opp
-    readings_minus = opp if polarity == "+" else readings
-    v1 = p.ask("Normal polarizing voltage V1 (V, magnitude)", float, 300.0, pos)
-    v2 = p.ask("Reduced polarizing voltage V2 (V)", float, 100.0, lambda v: None if 0 < v < v1 else "Must be below V1")
-    rv2 = p.ask(f"Readings at V2 ({unit}, same MU; Enter to skip)", _parse_list, allow_blank=True)
-    beam_type = p.choose("Beam type", ["pulsed", "pulsed-scanned"], "pulsed")
+    measured = _ask_measurement(p, unit, polarity)
     cavity = None
     if fff and chamber.cavity_length_cm is None:
         cavity = p.ask("Cavity length of the chamber (cm), for k_vol", float, check=pos)
@@ -264,13 +385,10 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
     expected = p.ask("Expected output at z_max (cGy/MU)", float, 1.0, pos)
 
     return PhotonCalibration(
-        tpr2010=tpr, chamber=chamber, ndw=ndw, readings=readings, monitor_units=mu,
-        temperature_c=temp, pressure_kpa=press, accelerator=accelerator, nominal_energy=energy,
+        tpr2010=tpr, chamber=chamber, ndw=ndw, accelerator=accelerator, nominal_energy=energy,
         fff=fff, setup=setup, distance_cm=distance, reading_unit=unit, calibration_quality=cal_q,
-        t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity, humidity_pct=rh, ndw_unit=f"{dose_unit}/{unit}",
-        readings_plus=readings_plus, readings_minus=readings_minus,
-        v1=v1, v2=v2, readings_v2=rv2, beam_type=beam_type, cavity_length_cm=cavity,
-        pdd_zref=pdd, tmr_zref=tmr, expected_cgy_per_mu=expected,
+        t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity, ndw_unit=f"{dose_unit}/{unit}", cavity_length_cm=cavity,
+        pdd_zref=pdd, tmr_zref=tmr, expected_cgy_per_mu=expected, **measured,
     )
 
 
@@ -279,7 +397,7 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
 
 
 def cmd_calibrate(args: argparse.Namespace) -> int:
-    cal = load_input(args.input) if args.input else interactive()
+    cal = load_input(args.input) if args.input else interactive_electron() if args.electron else interactive()
     result = cal.calculate()
     if not args.quiet:
         print(report.to_text(result))
@@ -345,6 +463,72 @@ def cmd_kq(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_echambers(args: argparse.Namespace) -> int:
+    chambers = find_electron_chambers(args.query, limit=50) if args.query else list(electron_chambers())
+    if not chambers:
+        print(f"No electron chamber matches {args.query!r}.")
+        return 1
+    depths = (1.4, 2.0, 3.0, 5.0, 7.0, 10.0)
+    for title, use, value in (
+            ("kQ, chamber calibrated in 60Co (Rev.1 Table 20)", [c for c in chambers if c.in_table20], ElectronChamber.kq_co60),
+            ("kQ,Qint, chamber calibrated in an electron beam (Rev.1 Table 21, Qint: R50 = 7.5 g/cm2)", chambers,
+             ElectronChamber.kq_qint)):
+        if not use:
+            continue
+        head = f"{'Chamber':28s} {'Type':15s}" + "".join(f"{d:>8.1f}" for d in depths)
+        print(f"{title}\n{head}   <- R50 (g/cm2)\n" + "-" * len(head))
+        for ch in use:
+            print(f"{ch.name:28s} {ch.type:15s}" + "".join(
+                f"{value(ch, d):8.4f}" if d >= ch.r50_min else f"{'-':>8s}" for d in depths))
+        print()
+    print("Cylindrical chambers: R50 >= 3 g/cm2 only; their kQ,Qint is derived from Table 20 as kQ / kQ(7.5).")
+    return 0
+
+
+def cmd_ekq(args: argparse.Namespace) -> int:
+    ch = get_electron_chamber(args.chamber)
+    r50 = args.r50
+    if not 0.5 <= r50 <= 20:
+        raise ValueError(f"R50 = {r50:g} g/cm2 is not plausible (R50 is a depth, not the energy in MeV)")
+    if ch.cylindrical and r50 < CYLINDRICAL_R50_MIN:
+        raise ValueError(f"Rev.1 requires a plane-parallel chamber for R50 < {CYLINDRICAL_R50_MIN:g} g/cm2")
+    print(f"{ch.name} ({ch.type})   R50 = {r50:g} g/cm2, z_ref = {z_ref_electron(r50):.2f} g/cm2")
+    if not ch.r50_min <= r50 <= R50_MAX:
+        print(f"  (outside the tabulated range {ch.r50_min:g}-{R50_MAX:g} g/cm2: extrapolated)")
+    if ch.in_table20:
+        print(f"  kQ (Q0 = 60Co), Rev.1 Table 20          : {ch.kq_co60(r50):.4f}")
+        fit = ch.kq_published_fit(r50)
+        if fit is not None:
+            print(f"  kQ (Q0 = 60Co), Eq. (98)/(99), Table 47 : {fit:.4f}")
+    else:
+        print("  no kQ for a 60Co calibration in Rev.1 Table 20")
+    print(f"  kQ,Qint ({ch.qint_source}) : {ch.kq_qint(r50):.4f}")
+    if args.calibration_r50:
+        print(f"  kQ,Q0 with Q0 = electron beam R50 {args.calibration_r50:g} : {ch.kq_q0(r50, args.calibration_r50):.4f}")
+    return 0
+
+
+def cmd_r50(args: argparse.Namespace) -> int:
+    if not 0.5 <= args.i50 <= 20:
+        raise ValueError(f"R50,ion = {args.i50:g} g/cm2 is not plausible")
+    r50 = r50_from_i50(args.i50)
+    print(f"R50 = {r50:.3f} g/cm2   (R50,ion = {args.i50:g} g/cm2, Rev.1 Eq. 37)")
+    print(f"z_ref = 0.6 R50 - 0.1 = {z_ref_electron(r50):.2f} g/cm2")
+    return 0
+
+
+def cmd_cross_cal(args: argparse.Namespace) -> int:
+    c = cross_calibrate(args.reference, args.field, args.r50, args.m_ref, args.m_field, args.ndw_ref)
+    print(f"Cross-calibration at R50 = {c.r50:g} g/cm2, z_ref = {z_ref_electron(c.r50):.2f} g/cm2")
+    print(f"  Reference: {c.reference.name}, N_D,w = {c.ndw_reference_gy:g} Gy/nC (60Co), kQcross = {c.kq_reference:.4f}")
+    print(f"  D_w = M_ref N_D,w kQcross = {c.dose_gy_per_mu:.6g} Gy (same MU for both chambers)")
+    print(f"  N_D,w,Qcross of the {c.field_chamber.name} = {c.ndw_field_gy:.5g} Gy/nC")
+    print(f"  Use it with:  ndw = {c.ndw_field_gy:.5g}   calibration_quality = {c.r50:g}")
+    for f in c.findings:
+        print(f"  {f}")
+    return 0
+
+
 def cmd_ktp(args: argparse.Namespace) -> int:
     p = pressure_to_kpa(args.pressure, args.unit)
     print(f"k_TP = {k_tp(args.temperature, p, args.t0, args.p0):.4f}   (T = {args.temperature} C, P = {p:.3f} kPa, "
@@ -396,7 +580,7 @@ def cmd_pdd_ssd(args: argparse.Namespace) -> int:
 
 
 def cmd_example(args: argparse.Namespace) -> int:
-    print(EXAMPLE_FFF if args.fff else EXAMPLE_SSD, end="")
+    print(EXAMPLE_ELECTRON if args.electron else EXAMPLE_FFF if args.fff else EXAMPLE_SSD, end="")
     return 0
 
 
@@ -419,12 +603,13 @@ def cmd_app(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    ap = argparse.ArgumentParser(prog="trs398", description="IAEA TRS-398 Rev.1 high-energy photon beam calibration")
+    ap = argparse.ArgumentParser(prog="trs398", description="IAEA TRS-398 Rev.1 calibration of high-energy photon and electron beams")
     ap.add_argument("--version", action="version", version=f"trs398 {__version__}")
     sub = ap.add_subparsers(dest="command", required=True, metavar="command")
 
     s = sub.add_parser("calibrate", help="full worksheet calculation (interactive, or from a TOML/JSON file)")
     s.add_argument("-i", "--input", help="input file (.toml or .json); omit for the interactive wizard")
+    s.add_argument("--electron", action="store_true", help="electron-beam wizard (input files are recognised by themselves)")
     s.add_argument("--pdf", help="write a printable PDF worksheet with every reading")
     s.add_argument("--html", help="write a printable HTML worksheet")
     s.add_argument("--markdown", help="write a Markdown report")
@@ -443,6 +628,29 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("tpr", type=float, help="TPR20,10 of the user beam")
     s.add_argument("--calibration-tpr", type=float, help="TPR20,10 of a photon calibration beam (instead of 60Co)")
     s.set_defaults(func=cmd_kq)
+
+    s = sub.add_parser("echambers", help="list chambers with Rev.1 electron-beam kQ data")
+    s.add_argument("query", nargs="?", help="filter by name/model")
+    s.set_defaults(func=cmd_echambers)
+
+    s = sub.add_parser("ekq", help="electron-beam kQ for a chamber and R50")
+    s.add_argument("chamber")
+    s.add_argument("r50", type=float, help="R50 of the user beam (g/cm2)")
+    s.add_argument("--calibration-r50", type=float, help="R50 of the electron calibration beam (instead of 60Co)")
+    s.set_defaults(func=cmd_ekq)
+
+    s = sub.add_parser("r50", help="R50 and z_ref from the depth-ionization curve")
+    s.add_argument("i50", type=float, help="R50,ion (g/cm2)")
+    s.set_defaults(func=cmd_r50)
+
+    s = sub.add_parser("cross-cal", help="cross-calibrate a field chamber in an electron beam")
+    s.add_argument("--reference", required=True, help="reference chamber, calibrated in 60Co (e.g. NE2571)")
+    s.add_argument("--ndw-ref", type=float, required=True, help="its N_D,w in 60Co (Gy/nC)")
+    s.add_argument("--field", required=True, help="chamber to calibrate (e.g. Roos)")
+    s.add_argument("--r50", type=float, required=True, help="R50 of the cross-calibration beam (g/cm2)")
+    s.add_argument("--m-ref", type=float, required=True, help="reference reading at z_ref, fully corrected (nC)")
+    s.add_argument("--m-field", type=float, required=True, help="field-chamber reading at z_ref, fully corrected, same MU (nC)")
+    s.set_defaults(func=cmd_cross_cal)
 
     s = sub.add_parser("ktp", help="temperature-pressure correction")
     s.add_argument("temperature", type=float, help="degrees C")
@@ -494,6 +702,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("example", help="print an example input file")
     s.add_argument("--fff", action="store_true", help="FFF / SAD example")
+    s.add_argument("--electron", action="store_true", help="electron-beam example")
     s.set_defaults(func=cmd_example)
 
     s = sub.add_parser("gui", help="open the desktop app (Tkinter)")

@@ -1,0 +1,37 @@
+# TRS-398 Rev.1 worksheet inputs: 6 MeV electrons, plane-parallel chamber cross-calibrated in the
+# 18 MeV beam (R50 = 7.60 g/cm2) against a 60Co-calibrated NE 2571: kQ,Q0 from Table 21.
+# Illustrative numbers, not a real measurement.
+modality = "electron"
+
+[beam]
+accelerator = "Example linac"
+nominal_energy = "6 MeV"
+i50 = 2.36                  # g/cm2, from the depth-ionization curve; R50 = 1.029 I50 - 0.06
+ssd_cm = 100
+field_size_cm = 10
+phantom = "Water tank"
+date = "2026-12-01"
+
+[chamber]
+chamber = "Roos"
+ndw = 0.0762                # Gy/nC at Q0 = 18 MeV (from `trs398 cross-cal`)
+calibration_quality = 7.60  # R50 of the cross-calibration beam, g/cm2
+calibration_method = "cross-calibration against NE 2571 at 18 MeV"
+calibration_date = "2026-11-28"
+polarizing_voltage = 200
+user_polarity = "+"
+
+[readings]
+monitor_units = 100
+readings = [12.185, 12.189, 12.187]
+temperature_c = [21.2, 21.4]
+pressure = [1007.5, 1007.3]
+pressure_unit = "hPa"
+readings_minus = [12.223, 12.226, 12.225]
+v1 = 200
+v2 = 50
+readings_v2 = [11.990, 11.993, 11.991]
+
+[dose]
+pdd_zref = 99.9
+z_max = 1.3

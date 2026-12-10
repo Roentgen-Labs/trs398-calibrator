@@ -1,0 +1,40 @@
+# TRS-398 Rev.1 worksheet inputs: 12 MeV electrons, plane-parallel chamber calibrated in 60Co (Table 20).
+# Illustrative numbers, not a real measurement.
+modality = "electron"
+
+[beam]
+accelerator = "Example linac"
+nominal_energy = "12 MeV"
+r50 = 5.02                  # g/cm2, from the depth-dose curve (or give i50 from depth ionization)
+ssd_cm = 100
+field_size_cm = 10
+applicator = "10 x 10 applicator"
+nominal_dose_rate = 300
+phantom = "Water tank"
+date = "2026-12-01"
+
+[chamber]
+chamber = "PTW 34001 Roos"
+ndw = 0.0835                # Gy/nC, 60Co calibration
+calibration_quality = "Co-60"
+calibration_date = "2025-06-10"
+polarizing_voltage = 200
+user_polarity = "+"
+
+[readings]
+monitor_units = 100
+readings = [12.792, 12.796, 12.794]
+temperature_c = 21.6
+pressure = 1002.0
+pressure_unit = "hPa"
+readings_minus = [12.812, 12.810, 12.814]
+v1 = 200
+v2 = 50
+readings_v2 = [12.581, 12.584, 12.582]
+beam_type = "pulsed"
+
+[dose]
+pdd_zref = 99.8             # percent, at z_ref = 0.6 R50 - 0.1 = 2.91 g/cm2
+z_max = 2.7
+expected_cgy_per_mu = 1.0
+tolerance_pct = 2.0
