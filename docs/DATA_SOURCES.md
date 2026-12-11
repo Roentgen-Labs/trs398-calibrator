@@ -62,6 +62,46 @@ These values are **not part of the IAEA code of practice**. The worksheet says s
 whether they are acceptable under the local protocol. Any other k<sub>Q,Q0</sub> can be entered with
 `kq_override` and `kq_source`.
 
+## `chamber_matches.json` — chambers without their own Rev.1 values
+
+87 more chamber models, and 19 chambers that have photon but no electron data. Each is matched to a chamber in Rev.1, or has a reason why no
+match is sound. The k<sub>Q</sub> itself always comes from `photon_kq_rev1.json` or `electron_kq_rev1.json`. The full list is in
+[CHAMBERS.md](CHAMBERS.md).
+
+**Rule.** AAPM TG-51 (1999), Section XI, "Using other ion chambers": take the closest chamber that has data. The critical features are, in
+order, the wall material, the cavity radius, an aluminium electrode and the wall thickness. TG-51 expects a match on this basis to
+hold within 0.5 %, and asks the user to confirm it by comparison with a chamber that has data. Among the candidates the one with the smallest
+published difference in k<sub>Q</sub> was taken.
+
+| Item | Source |
+|---|---|
+| Matching rule; electron factors of the NE 2577 and Capintec PR-05; PTW 23333 and 233641 | AAPM TG-51, *Med. Phys.* **26** (1999) 1847, https://doi.org/10.1118/1.598691 |
+| PTW 31003 = 31013, IC10 = CC13, redesign of the PTW 3000x liners, A-150 walls | TG-51 addendum, *Med. Phys.* **41** (2014) 041501, https://doi.org/10.1118/1.4866223 |
+| Dimensions and materials of most older chambers; k<sub>Q</sub> differences where no Monte Carlo data exist | TRS-398 (2000), V.12 (2006), Tables 3, 14, 18 and 19, as reprinted in the [errata list](https://www.inmri.enea.it/component/jdownloads/?task=download.send&id=3&catid=2&Itemid=101) |
+| Photon k<sub>Q</sub> differences | Muir and Rogers, *Med. Phys.* **37** (2010) 5939, https://doi.org/10.1118/1.3495537 |
+| High-Z electrodes | Muir and Rogers, *Med. Phys.* **38** (2011) 1081, https://doi.org/10.1118/1.3532818 |
+| Electron k<sub>Q</sub> differences | Muir and Rogers, *Med. Phys.* **41** (2014) 111701, https://doi.org/10.1118/1.4893915 |
+| Plane-parallel chamber construction | Muir et al., *Med. Phys.* **39** (2012) 1618, https://doi.org/10.1118/1.3687864 |
+| Rosalina FAR 65-GB | Patwe et al., *J. Med. Phys.* **49** (2024) 279, [PMC11309131](https://pmc.ncbi.nlm.nih.gov/articles/PMC11309131/) |
+| SNC600c in electron beams | Alissa et al. 2022 (above), which names the PTW 30012 as its closest match |
+| Current IBA, PTW and Exradin models | Manufacturers' catalogues and product pages |
+
+**How this was verified** (`tests/test_matches.py`)
+
+1. Every quoted difference is recalculated from the published numbers in `tests/data/match_evidence.json` and is within the limit of its grade.
+2. The rule was tried on the reference-class Rev.1 chambers: for each one, the nearest chamber with the same wall and electrode has a Rev.1
+   photon k<sub>Q</sub> within 0.4 %. This supports the 0.5 % limit for photon beams.
+3. In electron beams the same test gives up to 0.9 % (PTW 30012 and NE 2571). A match without a published comparison is therefore called
+   "close" in electron beams only if the wall thickness and the radius agree as well; otherwise it is "approximate".
+
+**Limits**
+
+- A match is a judgement, not a measurement. The grades and the uncertainty added for them (a rectangular distribution of ±0.5 % or
+  ±1 %) are this project's, not the IAEA's.
+- The electron tables here come from slides. If the printed Rev.1 Tables 20 and 21 list your chamber, enter that value with `kq_override`.
+- Not found: wall and electrode of the PTW 31015, the electrodes of the Victoreen and FZH chambers.
+- MR versions (Exradin …MR, PTW 31024 and 31025): no magnetic-field correction is applied.
+
 ## Verification against a clinical worksheet (Halcyon 6 MV FFF, SNC600c)
 
 `examples/halcyon_6FFF_SSD.toml` holds the readings of a hospital worksheet (institution and serial numbers
@@ -144,7 +184,8 @@ The components were transcribed from Table 17. They combine in quadrature to 0.6
 ## `photon_kq_2000_legacy.json` — superseded values, for comparison only
 
 This file holds TRS-398 (2000), Table 14 (version 12, 2006), for the 13 chamber types that also appear in
-Rev.1. Each value was checked against images of the printed table. These values are used only to show how much
+Rev.1 and for the older models in the library (65 rows). The 13 rows were checked against images of the printed table; all rows were read by
+script from the errata list above, and the 13 agree. These values are used only to show how much
 D<sub>w</sub> moves when you change from the 2000 to the Rev.1 k<sub>Q</sub>. They are never used in the
 calculation.
 

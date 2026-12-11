@@ -12,7 +12,7 @@ from typing import Any, Callable, Sequence
 from . import __version__, clinical, report
 from .beam_quality import kq_q0_from_intermediate, tpr2010_from_pdd10, tpr2010_from_pdd2010
 from .calibration import PhotonCalibration
-from .chambers import Chamber, ChamberNotFound, all_chambers, find_chambers, get_chamber
+from .chambers import Chamber, ChamberNotFound, all_chambers, find_chambers, get_chamber, library_order
 from .corrections import k_pol, k_s, k_tp, k_vol_fff, k_vol_generic_table
 from .electrons import (
     CYLINDRICAL_R50_MIN,
@@ -27,6 +27,7 @@ from .electrons import (
     r50_from_i50,
     z_ref_electron,
 )
+from .logo import load_logo
 from .units import PRESSURE_UNITS, pressure_to_kpa
 
 EXAMPLE_SSD = """\
@@ -232,20 +233,31 @@ class _Prompter:
         return self.ask(f"{prompt} ({opts})", str, default,
                         check=lambda v: None if v in options else f"Choose one of: {opts}")
 
+    def kq_if_needed(self, chamber: Any) -> dict[str, Any]:
+        """Say whose kQ is used, or ask for kQ when no Rev.1 chamber matches."""
+        if chamber.match is None:
+            return {}
+        self.say(f"  {chamber.match_note()}")
+        if chamber.has_kq:
+            return {}
+        return {"kq_override": self.ask("kQ,Q0 of this chamber at your beam quality", float,
+                                        check=lambda v: None if 0.8 < v < 1.2 else "Expected 0.8-1.2"),
+                "kq_source": self.ask("Source of this kQ,Q0", default="")}
+
     def chamber(self, electron: bool = False) -> Any:
         hint = "Roos, NACP-02, NE2571" if electron else "PTW 30013, NE2571, FC65-G"
         while True:
             query = self.ask(f"Ionization chamber model (e.g. {hint}; 'list' for all)")
             options: list[Chamber] | list[ElectronChamber]
             if query.strip().lower() == "list":
-                options = list(electron_chambers() if electron else all_chambers())
+                options = library_order(electron_chambers() if electron else all_chambers())
             else:
                 try:
                     return get_electron_chamber(query) if electron else get_chamber(query)
                 except ChamberNotFound as exc:
                     options = exc.suggestions
                     if not options:
-                        self.say(f"  {exc}. Type 'list' to see all chambers.")
+                        self.say(f"  {exc} Type 'list' to see all chambers.")
                         continue
             if len(options) == 1:
                 if self.yes(f"  Did you mean {options[0].name}?"):
@@ -311,13 +323,15 @@ def interactive_electron(inp: Callable[[str], str] = input, out=sys.stdout) -> E
             break
         p.say(f"  Rev.1 requires a plane-parallel chamber for R50 < {CYLINDRICAL_R50_MIN:g} g/cm2.")
     p.say(f"  -> {chamber.name} ({chamber.type})")
+    entered = p.kq_if_needed(chamber)
     unit = p.choose("Reading unit", ["nC", "rdg"], "nC")
     dose_unit = p.choose("Unit of N_D,w,Q0 on the certificate", ["Gy", "cGy", "mGy"], "Gy")
     ndw = p.ask(f"N_D,w,Q0 from the certificate ({dose_unit}/{unit})", float, check=pos)
     cal_q: Any = "Co-60"
-    if not chamber.in_table20:
+    electron_only = chamber.has_kq and not chamber.in_table20
+    if electron_only:
         p.say(f"  Rev.1 has no 60Co kQ for the {chamber.name}: it must be calibrated in an electron beam.")
-    if not chamber.in_table20 or not p.yes("Calibrated in 60Co?", default=True):
+    if electron_only or not p.yes("Calibrated in 60Co?", default=True):
         cal_q = p.ask("R50 of the electron beam it was calibrated or cross-calibrated in (g/cm2)", float, check=depth)
     t0 = p.ask("Reference temperature T0 on the certificate (C)", float, 20.0)
     p0 = p.ask("Reference pressure P0 on the certificate (kPa)", float, 101.325, pos)
@@ -333,7 +347,7 @@ def interactive_electron(inp: Callable[[str], str] = input, out=sys.stdout) -> E
         chamber=chamber, ndw=ndw, r50=r50, i50=i50, accelerator=accelerator, nominal_energy=energy,
         ssd_cm=ssd, field_size_cm=field_size, reading_unit=unit, ndw_unit=f"{dose_unit}/{unit}",
         calibration_quality=cal_q, t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity,
-        pdd_zref=pdd, expected_cgy_per_mu=expected, **measured)
+        pdd_zref=pdd, expected_cgy_per_mu=expected, **entered, **measured)
 
 
 def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCalibration:
@@ -360,6 +374,7 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
     p.say("\n2. Ionization chamber and electrometer")
     chamber = p.chamber()
     p.say(f"  -> {chamber.name}" + ("" if chamber.reference_class else f"  (note: {chamber.note})"))
+    entered = p.kq_if_needed(chamber)
     unit = p.choose("Reading unit", ["nC", "rdg"], "nC")
     dose_unit = p.choose("Unit of N_D,w,Q0 on the certificate", ["Gy", "cGy", "mGy"], "Gy")
     ndw = p.ask(f"N_D,w,Q0 from the certificate ({dose_unit}/{unit})", float, check=pos)
@@ -388,7 +403,7 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
         tpr2010=tpr, chamber=chamber, ndw=ndw, accelerator=accelerator, nominal_energy=energy,
         fff=fff, setup=setup, distance_cm=distance, reading_unit=unit, calibration_quality=cal_q,
         t0_c=t0, p0_kpa=p0, k_elec=k_elec, user_polarity=polarity, ndw_unit=f"{dose_unit}/{unit}", cavity_length_cm=cavity,
-        pdd_zref=pdd, tmr_zref=tmr, expected_cgy_per_mu=expected, **measured,
+        pdd_zref=pdd, tmr_zref=tmr, expected_cgy_per_mu=expected, **entered, **measured,
     )
 
 
@@ -397,16 +412,20 @@ def interactive(inp: Callable[[str], str] = input, out=sys.stdout) -> PhotonCali
 
 
 def cmd_calibrate(args: argparse.Namespace) -> int:
+    logo = load_logo(args.logo) if args.logo else None
+    if logo is not None and not (args.pdf or args.html):
+        print("note: --logo is used only with --pdf or --html", file=sys.stderr)
     cal = load_input(args.input) if args.input else interactive_electron() if args.electron else interactive()
     result = cal.calculate()
     if not args.quiet:
         print(report.to_text(result))
-    for path, render in ((args.html, report.to_html), (args.markdown, report.to_markdown), (args.json, report.to_json)):
+    for path, render in ((args.html, lambda r: report.to_html(r, logo=logo)), (args.markdown, report.to_markdown),
+                         (args.json, report.to_json)):
         if path:
             Path(path).write_text(render(result), encoding="utf-8")
             print(f"wrote {path}", file=sys.stderr)
     if args.pdf:
-        Path(args.pdf).write_bytes(report.to_pdf(result))
+        Path(args.pdf).write_bytes(report.to_pdf(result, logo=logo))
         print(f"wrote {args.pdf}", file=sys.stderr)
     if args.save_input:
         Path(args.save_input).write_text(json.dumps(cal.to_dict(), indent=2, default=str), encoding="utf-8")
@@ -414,24 +433,38 @@ def cmd_calibrate(args: argparse.Namespace) -> int:
     return 2 if (args.strict and result.warnings) else 0
 
 
+def _print_matched(chambers: Sequence[Any]) -> None:
+    """The chambers that have no kQ of their own, with the Rev.1 chamber whose values are used."""
+    matched = library_order(c for c in chambers if c.match is not None)
+    if matched:
+        print("\nNo values of their own in TRS-398 Rev.1: the values of the closest listed chamber are used")
+        head = f"{'Chamber':42s} Rev.1 chamber used"
+        print(head + "\n" + "-" * 78)
+        for ch in matched:
+            print(f"{ch.name:42s} {ch.match.summary()}")
+
+
 def cmd_chambers(args: argparse.Namespace) -> int:
-    chambers = find_chambers(args.query, limit=50) if args.query else list(all_chambers())
+    chambers = find_chambers(args.query, limit=200) if args.query else list(all_chambers())
     if not chambers:
         print(f"No chamber matches {args.query!r}.")
         return 1
     tprs = (0.62, 0.68, 0.74, 0.80)
     head = f"{'Chamber':34s} {'a':>8s} {'b':>9s} " + " ".join(f"{t:>6.2f}" for t in tprs) + "  L(cm)"
-    print("kQ,Q0 (Q0 = 60Co) from TRS-398 Rev.1 Eq. (34)")
-    print(head)
-    print("-" * len(head))
-    for ch in chambers:
+    own = [ch for ch in chambers if ch.match is None]
+    if own:
+        print("kQ,Q0 (Q0 = 60Co) from TRS-398 Rev.1 Eq. (34)")
+        print(head)
+        print("-" * len(head))
+    for ch in own:
         length = f"{ch.cavity_length_cm:5.2f}" if ch.cavity_length_cm else "    -"
         flag = ("" if ch.reference_class else "  *") + ("" if ch.in_rev1 else "  +")
         print(f"{ch.name:34s} {ch.a:8.5f} {ch.b:9.5f} " + " ".join(f"{ch.kq(t):6.4f}" for t in tprs) + f"  {length}{flag}")
-    if any(not ch.reference_class for ch in chambers):
+    if any(not ch.reference_class for ch in own):
         print("\n* not (yet) shown to be reference class - see notes with `trs398 kq <chamber> <tpr>`")
-    if any(not ch.in_rev1 for ch in chambers):
+    if any(not ch.in_rev1 for ch in own):
         print("+ not in TRS-398 Rev.1 Table 16: published fit in the same form (Alissa et al. 2022)")
+    _print_matched(chambers)
     return 0
 
 
@@ -439,7 +472,9 @@ def cmd_kq(args: argparse.Namespace) -> int:
     ch = get_chamber(args.chamber)
     kq = ch.kq(args.tpr)
     print(f"{ch.name}   TPR20,10 = {args.tpr:.3f}")
-    if ch.in_rev1:
+    if ch.match is not None:
+        print(f"  {ch.match_note()}")
+    if ch.in_rev1 or ch.match is not None:
         print(f"  kQ,Q0 (Q0 = 60Co), Rev.1 Eq. (34) fit : {kq:.4f}   (a = {ch.a}, b = {ch.b})")
     else:
         print(f"  kQ,Q0 (Q0 = 60Co), published fit      : {kq:.4f}   (a = {ch.a}, b = {ch.b}, unity at {ch.tpr_co60})")
@@ -464,24 +499,26 @@ def cmd_kq(args: argparse.Namespace) -> int:
 
 
 def cmd_echambers(args: argparse.Namespace) -> int:
-    chambers = find_electron_chambers(args.query, limit=50) if args.query else list(electron_chambers())
+    chambers = find_electron_chambers(args.query, limit=200) if args.query else list(electron_chambers())
     if not chambers:
         print(f"No electron chamber matches {args.query!r}.")
         return 1
     depths = (1.4, 2.0, 3.0, 5.0, 7.0, 10.0)
+    own = [c for c in chambers if c.match is None]
     for title, use, value in (
-            ("kQ, chamber calibrated in 60Co (Rev.1 Table 20)", [c for c in chambers if c.in_table20], ElectronChamber.kq_co60),
-            ("kQ,Qint, chamber calibrated in an electron beam (Rev.1 Table 21, Qint: R50 = 7.5 g/cm2)", chambers,
+            ("kQ, chamber calibrated in 60Co (Rev.1 Table 20)", [c for c in own if c.in_table20], ElectronChamber.kq_co60),
+            ("kQ,Qint, chamber calibrated in an electron beam (Rev.1 Table 21, Qint: R50 = 7.5 g/cm2)", own,
              ElectronChamber.kq_qint)):
         if not use:
             continue
         head = f"{'Chamber':28s} {'Type':15s}" + "".join(f"{d:>8.1f}" for d in depths)
         print(f"{title}\n{head}   <- R50 (g/cm2)\n" + "-" * len(head))
-        for ch in use:
+        for ch in library_order(use):
             print(f"{ch.name:28s} {ch.type:15s}" + "".join(
                 f"{value(ch, d):8.4f}" if d >= ch.r50_min else f"{'-':>8s}" for d in depths))
         print()
     print("Cylindrical chambers: R50 >= 3 g/cm2 only; their kQ,Qint is derived from Table 20 as kQ / kQ(7.5).")
+    _print_matched(chambers)
     return 0
 
 
@@ -492,7 +529,10 @@ def cmd_ekq(args: argparse.Namespace) -> int:
         raise ValueError(f"R50 = {r50:g} g/cm2 is not plausible (R50 is a depth, not the energy in MeV)")
     if ch.cylindrical and r50 < CYLINDRICAL_R50_MIN:
         raise ValueError(f"Rev.1 requires a plane-parallel chamber for R50 < {CYLINDRICAL_R50_MIN:g} g/cm2")
+    ch.require_kq()
     print(f"{ch.name} ({ch.type})   R50 = {r50:g} g/cm2, z_ref = {z_ref_electron(r50):.2f} g/cm2")
+    if ch.match is not None:
+        print(f"  {ch.match_note()}")
     if not ch.r50_min <= r50 <= R50_MAX:
         print(f"  (outside the tabulated range {ch.r50_min:g}-{R50_MAX:g} g/cm2: extrapolated)")
     if ch.in_table20:
@@ -612,6 +652,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--electron", action="store_true", help="electron-beam wizard (input files are recognised by themselves)")
     s.add_argument("--pdf", help="write a printable PDF worksheet with every reading")
     s.add_argument("--html", help="write a printable HTML worksheet")
+    s.add_argument("--logo", help="PNG or JPEG logo printed with the institution at the top of the PDF and HTML")
     s.add_argument("--markdown", help="write a Markdown report")
     s.add_argument("--json", help="write all results as JSON")
     s.add_argument("--save-input", help="save the inputs as JSON (handy after the wizard)")

@@ -9,16 +9,16 @@ from trs398 import ChamberNotFound, find_chambers, get_chamber
         ("30013", "ptw_30013"),
         ("PTW30013", "ptw_30013"),
         ("TN30013", "ptw_30013"),
-        ("PTW 30006", "ptw_30013"),
+        ("PTW 30006", "ptw_30006"),
         ("NE2571", "ne_2571"),
         ("ne 2571", "ne_2571"),
         ("FC65-G", "iba_fc65g"),
         ("fc65g", "iba_fc65g"),
-        ("IC70", "iba_fc65g"),
+        ("IC70", "iba_ic70"),
         ("CC13", "iba_cc13"),
         ("A12", "exradin_a12"),
         ("Exradin A12S", "exradin_a12s"),
-        ("pinpoint 3d", "ptw_31016"),
+        ("IC05", "iba_cc08"),
         ("2611", "ne_2561"),
         ("PR-06C/G", "capintec_pr06c"),
     ],
@@ -27,7 +27,7 @@ def test_lookup(query, expected):
     assert get_chamber(query).id == expected
 
 
-@pytest.mark.parametrize("query", ["fc65", "PTW 3001", "Farmer"])
+@pytest.mark.parametrize("query", ["fc65", "PTW 3001", "Farmer", "pinpoint 3d"])
 def test_ambiguous_lookup_lists_candidates(query):
     with pytest.raises(ChamberNotFound) as exc:
         get_chamber(query)

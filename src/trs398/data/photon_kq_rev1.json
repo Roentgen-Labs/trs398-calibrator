@@ -265,10 +265,7 @@
       "model": "CC13",
       "aliases": [
         "CC13",
-        "IC10",
-        "IC15",
-        "Scanditronix-Wellhofer CC13",
-        "Wellhofer IC10"
+        "Scanditronix-Wellhofer CC13"
       ],
       "a": 1.11441,
       "b": -0.1026,
@@ -297,7 +294,6 @@
       "model": "CC25",
       "aliases": [
         "CC25",
-        "IC25",
         "Scanditronix-Wellhofer CC25"
       ],
       "a": 1.08981,
@@ -328,7 +324,6 @@
       "aliases": [
         "FC23-C",
         "FC23C",
-        "IC28",
         "Scanditronix-Wellhofer FC23-C"
       ],
       "a": 1.09189,
@@ -347,7 +342,7 @@
         0.9614,
         0.9519
       ],
-      "cavity_length_mm": 12.0,
+      "cavity_length_mm": 8.8,
       "reference_class": true,
       "note": ""
     },
@@ -359,7 +354,6 @@
       "aliases": [
         "FC65-G",
         "FC65G",
-        "IC70",
         "Scanditronix-Wellhofer FC65-G"
       ],
       "a": 1.09752,
@@ -390,7 +384,6 @@
       "aliases": [
         "FC65-P",
         "FC65P",
-        "IC69",
         "Scanditronix-Wellhofer FC65-P"
       ],
       "a": 1.12374,
@@ -484,8 +477,7 @@
       "aliases": [
         "30010",
         "TN30010",
-        "PTW30010",
-        "30001"
+        "PTW30010"
       ],
       "a": 1.12594,
       "b": -0.1074,
@@ -515,8 +507,7 @@
       "aliases": [
         "30011",
         "TN30011",
-        "PTW30011",
-        "30002"
+        "PTW30011"
       ],
       "a": 1.1085,
       "b": -0.10107,
@@ -546,8 +537,7 @@
       "aliases": [
         "30012",
         "TN30012",
-        "PTW30012",
-        "30004"
+        "PTW30012"
       ],
       "a": 1.12442,
       "b": -0.10415,
@@ -577,8 +567,7 @@
       "aliases": [
         "30013",
         "TN30013",
-        "PTW30013",
-        "30006"
+        "PTW30013"
       ],
       "a": 1.18273,
       "b": -0.13256,
@@ -667,8 +656,7 @@
       "model": "31016",
       "aliases": [
         "31016",
-        "TN31016",
-        "PinPoint 3D"
+        "TN31016"
       ],
       "a": 1.1165,
       "b": -0.10841,

@@ -13,7 +13,7 @@ import streamlit as st
 from trs398 import __version__, clinical, data, report
 from trs398.beam_quality import tpr2010_from_pdd10, tpr2010_from_pdd2010
 from trs398.calibration import _as_list
-from trs398.chambers import all_chambers, get_chamber
+from trs398.chambers import all_chambers, get_chamber, library_order, rev1_chambers
 from trs398.cli import EXAMPLE_ELECTRON, EXAMPLE_FFF, EXAMPLE_SSD
 from trs398.corrections import k_s, k_tp, k_vol_fff
 from trs398.electrons import (
@@ -23,8 +23,10 @@ from trs398.electrons import (
     electron_chambers,
     get_electron_chamber,
     r50_from_i50,
+    rev1_electron_chambers,
     z_ref_electron,
 )
+from trs398.logo import LogoError, load_logo
 from trs398.units import pressure_to_kpa
 
 st.set_page_config(page_title="TRS-398 Rev.1 calibration", page_icon="☢", layout="wide")
@@ -66,9 +68,9 @@ if "srcs" not in st.session_state:
     st.session_state.last = {}
     st.session_state.load_id = 0
     st.session_state.mode = "photon"
-CHAMBERS = list(all_chambers())
+CHAMBERS = library_order(all_chambers())
 NAMES = [c.name for c in CHAMBERS]
-E_CHAMBERS = list(electron_chambers())
+E_CHAMBERS = library_order(electron_chambers())
 E_NAMES = [c.name for c in E_CHAMBERS]
 
 
@@ -91,12 +93,26 @@ with st.sidebar:
         if column.button(label, width="stretch", help=f"Load the {label} example"):
             load(tomllib.loads(text_))
             st.rerun()
+    st.markdown("**Logo on the report**")
+    logo_up = st.file_uploader("PNG or JPEG logo", type=["png", "jpg", "jpeg"], key="logo_file", label_visibility="collapsed",
+                               help="Printed with the institution name at the top of the PDF and HTML worksheets. "
+                                    "It is kept for this browser session only.")
+    logo = None
+    if logo_up is not None:
+        try:
+            logo = load_logo(logo_up.getvalue(), logo_up.name)
+        except LogoError as exc:
+            st.error(str(exc))
+        else:
+            st.image(logo_up.getvalue(), width=160)
+            st.caption(logo.describe())
     st.divider()
     st.markdown(
         "Photon kQ: TRS-398 Rev.1 Table 16 / Eq. (34), consensus values of "
         "[Andreo et al. 2020](https://doi.org/10.1088/1361-6560/ab807b); SNC600c/SNC125c from "
         "[Alissa et al. 2022](https://doi.org/10.1016/j.ejmp.2021.12.012) (not in Rev.1). "
-        "Electron kQ: Rev.1 Tables 20 and 21.\n\n"
+        "Electron kQ: Rev.1 Tables 20 and 21. Other chambers use the Rev.1 values of the closest listed chamber, "
+        "matched by the rule of AAPM TG-51, Section XI.\n\n"
         "⚠️ Not a medical device. Verify results against the official IAEA publication "
         "and an independent calculation before clinical use."
     )
@@ -193,18 +209,29 @@ with tab_ws:
         except Exception:  # noqa: BLE001
             default_ch = 0
         a, b = st.columns([2, 1])
-        chamber_name = inp["chamber"] = a.selectbox("Ionization chamber", names, index=default_ch, key=key("ch"))
+        chamber_name = inp["chamber"] = a.selectbox(
+            "Ionization chamber", names, index=default_ch, key=key("ch"),
+            help="Type to search. Chambers without their own TRS-398 Rev.1 values use those of the closest listed chamber; "
+                 "the worksheet names it.")
         unit = inp["reading_unit"] = b.radio("Reading unit", ["nC", "rdg"], horizontal=True, key=key("unit"),
                                              index=0 if src.get("reading_unit", "nC") == "nC" else 1)
         if electron:
             e_chamber = E_CHAMBERS[E_NAMES.index(chamber_name)]
-            if not e_chamber.in_table20:
+            if not e_chamber.has_kq:
+                st.warning(e_chamber.match_note() + " Enter kQ,Q0 under Advanced.")
+            elif e_chamber.match:
+                st.caption(f"Uses the Rev.1 values of the {e_chamber.match.summary()}.")
+            if e_chamber.has_kq and not e_chamber.in_table20:
                 st.info(f"Rev.1 has no 60Co kQ for the {e_chamber.name}: it needs an electron-beam or cross-calibration.")
         else:
             chamber = CHAMBERS[NAMES.index(chamber_name)]
+            if not chamber.has_kq:
+                st.warning(chamber.match_note() + " Enter kQ,Q0 under Advanced.")
+            elif chamber.match:
+                st.caption(f"Uses the Rev.1 Table 16 values of the {chamber.match.summary()}.")
             if not chamber.reference_class:
                 st.warning(chamber.note)
-            elif not chamber.in_rev1:
+            elif not chamber.in_rev1 and chamber.note:
                 st.info(chamber.note)
         a, b, c = st.columns(3)
         dose_units = ["Gy", "cGy", "mGy"]
@@ -257,10 +284,12 @@ with tab_ws:
         beams = ["pulsed", "pulsed-scanned"] + (["continuous"] if src.get("beam_type") == "continuous" else [])
         inp["beam_type"] = d.selectbox("Beam type", beams, index=beams.index(src.get("beam_type", "pulsed")), key=key("bt"))
         if fff:
+            # the loaded length belongs to the loaded chamber only
+            length = _optf(src.get("cavity_length_cm")) if NAMES[default_ch] == chamber_name else None
             inp["cavity_length_cm"] = number(
-                st, "(e) Cavity length L (cm) for k_vol", "cav", 0.0, 5.0,
-                float(src.get("cavity_length_cm") or chamber.cavity_length_cm or 2.3), 0.01, format="%.2f",
-                help="Nominal manufacturer value pre-filled; confirm against your chamber's data sheet.")
+                st, "(e) Cavity length L (cm) for k_vol", f"cav_{chamber.id}", 0.0, 5.0, length or chamber.cavity_length_cm,
+                0.01, format="%.2f", help="Nominal manufacturer value pre-filled where it is on file; confirm against your "
+                                          "chamber's data sheet.")
         overrides = {"kq_override": "kQ,Q0 entered directly", "k_s_override": "k_s entered directly",
                      "k_pol_override": "k_pol entered directly"}
         with st.expander("Advanced (leave blank to use the code of practice)",
@@ -354,10 +383,10 @@ with tab_ws:
                 else:
                     st.info(f.message)
             stem = "_".join(x.replace(" ", "") for x in (inp["accelerator"], inp["nominal_energy"], inp["date"]) if x) or "calibration"
-            st.download_button("PDF worksheet (all readings)", report.to_pdf(r), f"{stem}_TRS398.pdf", "application/pdf",
+            st.download_button("PDF worksheet (all readings)", report.to_pdf(r, logo=logo), f"{stem}_TRS398.pdf", "application/pdf",
                                type="primary", width="stretch")
             d1, d2, d3 = st.columns(3)
-            d1.download_button("HTML worksheet", report.to_html(r), f"{stem}_TRS398.html", "text/html", width="stretch")
+            d1.download_button("HTML worksheet", report.to_html(r, logo=logo), f"{stem}_TRS398.html", "text/html", width="stretch")
             d2.download_button("Results (JSON)", report.to_json(r), f"{stem}_TRS398.json", "application/json", width="stretch")
             d3.download_button("Inputs (JSON)", json.dumps({"modality": mode, **cal.to_dict()}, indent=2, default=str),
                                f"{stem}_inputs.json", "application/json", width="stretch")
@@ -368,7 +397,7 @@ with tab_kq:
     import pandas as pd
 
     st.subheader("Photon beams: kQ,Q0 (Q0 = 60Co)")
-    picks = st.multiselect("Chambers", NAMES, default=["NE 2571 Farmer", "PTW 30013 Farmer", "IBA FC65-G Farmer"])
+    picks = st.multiselect("Chambers", [c.name for c in CHAMBERS if c.has_kq], default=["NE 2571 Farmer", "PTW 30013 Farmer", "IBA FC65-G Farmer"])
     show_legacy = st.checkbox("Overlay superseded TRS-398 (2000) Table 14 values", value=True)
     rows = []
     for name in picks:
@@ -394,12 +423,15 @@ with tab_kq:
         st.altair_chart(chart.properties(height=420), width="stretch")
         st.caption("Lines: Rev.1 Eq. (34) fit (or the published fit for chambers not in Rev.1) · dots: Rev.1 Table 16 · "
                    "triangles: TRS-398 (2000) Table 14")
-    cols16 = CHAMBERS[0].tpr_columns
+    cols16 = rev1_chambers()[0].tpr_columns
+    st.markdown(f"**Chamber library** · {len(CHAMBERS) - 1} cylindrical chambers")
     st.dataframe(
-        pd.DataFrame([{"Chamber": c.name, "a": c.a, "b": c.b,
-                       **{f"{t:.2f}": (v if c.has_table else None) for t, v in zip(cols16, c.kq_table or [c.kq(t) for t in cols16])},
-                       "Source": "Rev.1 Table 16" if c.in_rev1 else c.source,
-                       "Reference class": "yes" if c.reference_class else "no / not shown"} for c in CHAMBERS]),
+        pd.DataFrame([{"Chamber": c.name,
+                       "kQ values": "own, Rev.1 Table 16" if c.in_rev1 else c.match.summary() if c.match else c.source,
+                       "a": c.a, "b": c.b, **{f"{t:.2f}": v for t, v in zip(cols16, c.kq_table or [None] * len(cols16))},
+                       "Reference class": "yes" if c.reference_class else "no / not shown",
+                       "Basis of the match": "" if c.match is None else c.match.basis or c.match.reason}
+                      for c in CHAMBERS if not c.id.startswith("other_")]),
         hide_index=True, width="stretch",
         column_config={"a": st.column_config.NumberColumn(format="%.5f"), "b": st.column_config.NumberColumn(format="%.5f"),
                        **{f"{t:.2f}": st.column_config.NumberColumn(format="%.4f") for t in cols16}})
@@ -410,8 +442,9 @@ with tab_kq:
     route = st.radio("Chamber calibrated in", ["60Co (Table 20)", "an electron beam (Table 21, Qint: R50 = 7.5 g/cm²)"],
                      horizontal=True)
     co60 = route.startswith("60Co")
-    usable = [c for c in E_CHAMBERS if c.in_table20 or not co60]
-    e_picks = st.multiselect("Electron chambers", [c.name for c in usable], default=[c.name for c in usable[:3]],
+    usable = [c for c in E_CHAMBERS if c.in_table20 or (c.has_kq and not co60)]
+    e_picks = st.multiselect("Electron chambers", [c.name for c in usable],
+                             default=[c.name for c in rev1_electron_chambers() if c.in_table20 or not co60][:3],
                              key=f"epick_{co60}")
     rows = []
     for ech in (c for c in usable if c.name in e_picks):
@@ -432,6 +465,14 @@ with tab_kq:
                          ).properties(height=380), width="stretch")
         st.caption("Dots: tabulated Rev.1 values · lines: interpolation used by the worksheet. Cylindrical chambers only for "
                    "R50 ≥ 3 g/cm²; their kQ,Qint is derived from Table 20 as kQ / kQ(7.5).")
+
+    st.markdown(f"**Chamber library** · {len(E_CHAMBERS) - 2} chambers for electron beams")
+    st.dataframe(
+        pd.DataFrame([{"Chamber": c.name, "Type": c.type, "kQ values": c.match.summary() if c.match else "own, Rev.1",
+                       "60Co calibration": "yes" if c.in_table20 else "no",
+                       "Electron calibration": "yes" if c.has_kq else "no",
+                       "Basis of the match": "" if c.match is None else c.match.basis or c.match.reason}
+                      for c in E_CHAMBERS if not c.id.startswith("other_")]), hide_index=True, width="stretch")
 
 # ------------------------------------------------------------------------------------------
 with tab_tools:
@@ -488,7 +529,8 @@ with tab_tools:
     with b:
         st.markdown("#### Cross-calibration in an electron beam")
         cc = st.columns(2)
-        x_ref = cc[0].selectbox("Reference chamber (60Co)", [c.name for c in E_CHAMBERS if c.in_table20], index=2)
+        x_names = [c.name for c in E_CHAMBERS if c.in_table20]
+        x_ref = cc[0].selectbox("Reference chamber (60Co)", x_names, index=x_names.index("NE 2571 Farmer"))
         x_fld = cc[1].selectbox("Chamber to calibrate", E_NAMES)
         cc = st.columns(4)
         x_ndw = cc[0].number_input("N_D,w ref (Gy/nC)", value=0.04527, format="%.5f")
@@ -500,7 +542,7 @@ with tab_tools:
             st.code(f"N_D,w,Qcross = {xcal.ndw_field_gy:.5g} Gy/nC   (kQcross of the reference chamber {xcal.kq_reference:.4f})\n"
                     f"use it with calibration quality R50 = {xcal.r50:g} g/cm²")
             for f in xcal.findings:
-                st.warning(f.message)
+                (st.warning if f.level == "warning" else st.info)(f.message)
         except ValueError as exc:
             st.error(str(exc))
 

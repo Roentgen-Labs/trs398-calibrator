@@ -1,7 +1,9 @@
 """Ionization chamber catalogue with Rev.1 kQ data and forgiving name lookup.
 
-The 23 chamber types of TRS-398 Rev.1 Table 16 come first. A few widely used chambers that are not in
-the code of practice follow, with published kQ fits in the same functional form (``in_rev1`` is False).
+The 23 chamber types of TRS-398 Rev.1 Table 16 come first. Two widely used chambers that are not in the
+code of practice follow, with published kQ fits in the same functional form. All other chambers are matched
+to one of the 23 and use its Rev.1 values, or have no sound match and need a kQ from the user
+(``match``; see :mod:`trs398.matches`). ``in_rev1`` is True for the first group only.
 """
 
 from __future__ import annotations
@@ -10,10 +12,19 @@ import re
 from dataclasses import dataclass, field
 from difflib import get_close_matches
 from functools import cache
+from typing import Any, Iterable, TypeVar
 
 from . import data
 from .beam_quality import interpolate, kq_fit
 from .constants import TPR_CO60, TPR_TABLE_MAX, TPR_TABLE_MIN
+from .matches import ChamberMatch, need_kq
+
+AnyChamber = TypeVar("AnyChamber", bound=Any)  #: photon or electron chamber
+#: where the photon kQ data come from, as named in notes
+PHOTON_TABLES = "Table 16 / Eq. (34)"
+
+
+MISSING = "If yours is missing, choose 'Other cylindrical chamber' (or 'Other plane-parallel chamber') and enter its kQ."
 
 
 class ChamberNotFound(LookupError):
@@ -24,13 +35,15 @@ class ChamberNotFound(LookupError):
         self.query = query
         self.suggestions = suggestions or []
         self.ambiguous = ambiguous
-        names = ", ".join(c.name for c in self.suggestions)
+        names = ", ".join(c.name for c in self.suggestions[:8])
+        if len(self.suggestions) > 8:
+            names += f" and {len(self.suggestions) - 8} more"
         if ambiguous:
             msg = f"{query!r} matches several chambers: {names}"
         elif names:
-            msg = f"No chamber called {query!r}. Did you mean: {names}?"
+            msg = f"No chamber called {query!r}. Did you mean: {names}? {MISSING}"
         else:
-            msg = f"No chamber called {query!r} in the chamber list"
+            msg = f"No chamber called {query!r} in the chamber list. {MISSING}"
         super().__init__(message or msg)
 
 
@@ -40,8 +53,8 @@ class Chamber:
     name: str
     manufacturer: str
     model: str
-    a: float
-    b: float
+    a: float | None  #: Eq. (34) parameters; None if the chamber has no match (kQ must be entered)
+    b: float | None
     kq_table: tuple[float, ...]
     tpr_columns: tuple[float, ...]
     cavity_length_cm: float | None = None
@@ -57,9 +70,24 @@ class Chamber:
     similar_to: str | None = None
     #: TPR20,10 range of the data behind the fit
     fit_range: tuple[float, float] = (TPR_TABLE_MIN, TPR_TABLE_MAX)
+    #: the Rev.1 chamber whose kQ is used, for chambers without data of their own
+    match: ChamberMatch | None = None
+    cavity_radius_mm: float | None = None
+
+    @property
+    def has_kq(self) -> bool:
+        """False if no Rev.1 chamber is a sound match: kQ has to be entered."""
+        return self.a is not None
+
+    def match_note(self) -> str:
+        """The statement on whose kQ is used, or why there is none; empty for chambers with their own data."""
+        return "" if self.match is None else self.match.note(self.name, PHOTON_TABLES)
 
     def kq(self, tpr2010: float) -> float:
         """kQ,Q0 (Q0 = 60Co) from the analytical fit (Rev.1 Eq. 34 form)."""
+        if self.a is None or self.b is None:
+            assert self.match is not None
+            raise ValueError(need_kq(self.match, self.name, PHOTON_TABLES))
         return kq_fit(tpr2010, self.a, self.b, self.tpr_co60)
 
     @property
@@ -146,12 +174,45 @@ def all_chambers() -> tuple[Chamber, ...]:
                 fit_range=(lo, hi),
             )
         )
+    rev1 = {ch.id: ch for ch in out if ch.in_rev1}
+    names = {ch.id: ch.name for ch in rev1.values()}
+    for row in data.chamber_matches()["chambers"]:
+        if row["type"] != "cylindrical":
+            continue
+        match = ChamberMatch.from_row(row["photon"], names)
+        to = rev1[match.chamber_id] if match.chamber_id else None
+        length_mm = row["cavity_length_mm"]
+        out.append(
+            Chamber(
+                id=row["id"],
+                name=row["name"],
+                manufacturer=row["manufacturer"],
+                model=row["model"],
+                a=to.a if to else None,
+                b=to.b if to else None,
+                kq_table=to.kq_table if to else (),
+                tpr_columns=to.tpr_columns if to else (),
+                cavity_length_cm=None if length_mm is None else length_mm / 10.0,
+                reference_class=row["reference_class"],
+                note=row["note"],
+                aliases=tuple(row["aliases"]),
+                in_rev1=False,
+                source=f"TRS-398 Rev.1 {PHOTON_TABLES}, values of the {to.name}" if to else "to be entered",
+                match=match,
+                cavity_radius_mm=row["cavity_radius_mm"],
+            )
+        )
     return tuple(out)
 
 
 def rev1_chambers() -> tuple[Chamber, ...]:
     """Only the 23 chamber types of TRS-398 Rev.1 Table 16."""
     return tuple(c for c in all_chambers() if c.in_rev1)
+
+
+def library_order(chambers: Iterable[AnyChamber]) -> list[AnyChamber]:
+    """Alphabetical, so that each manufacturer's chambers are together; "Other chamber" comes last."""
+    return sorted(chambers, key=lambda c: (c.id.startswith("other_"), c.name.lower()))
 
 
 def find_chambers(query: str, limit: int = 5) -> list[Chamber]:
@@ -197,4 +258,10 @@ def get_chamber(query: "str | Chamber") -> Chamber:
         return partial[0]
     if len(partial) > 1:
         raise ChamberNotFound(query, partial, ambiguous=True)
+    from .electrons import electron_chambers
+
+    for e in electron_chambers():
+        if not e.cylindrical and q in e.search_keys():
+            raise ChamberNotFound(query, message=f"{e.name} is a plane-parallel chamber: TRS-398 Rev.1 has no kQ for it in "
+                                                 "high-energy photon beams. Use a cylindrical chamber.")
     raise ChamberNotFound(query, find_chambers(query))

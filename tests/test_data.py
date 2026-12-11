@@ -33,7 +33,7 @@ def test_fit_reproduces_table16(chamber):
         assert abs(chamber.kq(tpr) - tabulated) <= 0.000055, (chamber.name, tpr)
 
 
-@pytest.mark.parametrize("chamber", all_chambers(), ids=lambda c: c.id)
+@pytest.mark.parametrize("chamber", [c for c in all_chambers() if c.has_kq], ids=lambda c: c.id)
 def test_kq_is_unity_at_cobalt(chamber):
     assert chamber.kq(chamber.tpr_co60) == pytest.approx(1.0, abs=1e-12)
     assert chamber.kq(0.57) == pytest.approx(1.0, abs=1e-4)

@@ -20,6 +20,7 @@ from datetime import datetime
 from typing import Iterable, Sequence
 
 from . import __version__
+from .logo import Logo, load_logo
 
 A4 = (595.28, 841.89)
 Color = tuple[float, float, float]
@@ -129,6 +130,7 @@ class Canvas:
     def __init__(self, size: tuple[float, float] = A4):
         self.width, self.height = size
         self.pages: list[list[str]] = []
+        self.images: list[Logo] = []  # image n is resource /Im{n+1}
         self.current = -1
         self.new_page()
 
@@ -183,6 +185,13 @@ class Canvas:
         ops.append(f"{_num(x)} {_num(self.height - y - h)} {_num(w)} {_num(h)} re {paint}")
         self._ops.append(" ".join(ops))
 
+    def image(self, img: Logo, x: float, y: float, w: float, h: float) -> None:
+        """Draw ``img`` scaled to ``w`` x ``h`` points with its top-left corner at (x, y)."""
+        if img not in self.images:
+            self.images.append(img)
+        name = f"Im{self.images.index(img) + 1}"
+        self._ops.append(f"q {_num(w)} 0 0 {_num(h)} {_num(x)} {_num(self.height - y - h)} cm /{name} Do Q")
+
     # -- output -----------------------------------------------------------------------------
     def to_bytes(self, title: str = "", author: str = "", subject: str = "",
                  created: datetime | None = None, compress: bool = True) -> bytes:
@@ -212,7 +221,23 @@ class Canvas:
         info = add(b"<< /Title " + info_string(title) + b" /Author " + info_string(author)
                    + b" /Subject " + info_string(subject) + b" /Producer " + info_string(f"trs398 {__version__}")
                    + b" /Creator " + info_string("trs398 worksheet") + f" /CreationDate ({stamp}) >>".encode())
-        resources = ("<< /Font << " + " ".join(font_refs) + " >> >>").encode()
+        image_refs = []
+        for n, img in enumerate(self.images, 1):
+            mask = ""
+            if img.alpha is not None:
+                smask = add(b"<< /Type /XObject /Subtype /Image /Width %d /Height %d /ColorSpace /DeviceGray "
+                            b"/BitsPerComponent 8 /Filter /FlateDecode /Length %d >>\nstream\n"
+                            % (img.width, img.height, len(img.alpha)) + img.alpha + b"\nendstream")
+                mask = f" /SMask {smask} 0 R"
+            extra = (f" /DecodeParms {img.decode_parms}" if img.decode_parms else "") + (
+                f" /Decode {img.decode}" if img.decode else "")
+            head = (f"<< /Type /XObject /Subtype /Image /Width {img.width} /Height {img.height} "
+                    f"/ColorSpace {img.color_space} /BitsPerComponent {img.bits} /Filter {img.filter}{extra}{mask} "
+                    f"/Length {len(img.data)} >>\nstream\n").encode("latin-1")
+            ref = add(head + img.data + b"\nendstream")
+            image_refs.append(f"/Im{n} {ref} 0 R")
+        xobjects = f" /XObject << {' '.join(image_refs)} >>" if image_refs else ""
+        resources = ("<< /Font << " + " ".join(font_refs) + " >>" + xobjects + " >>").encode()
         kids = []
         for ops in self.pages:
             content = add(stream("\n".join(ops).encode("latin-1")))
@@ -413,6 +438,7 @@ def _photon_sections(r) -> tuple[list, list]:
     s1.append(("Phantom", i.phantom or "Water"))
     s2 = [
         ("Chamber", r.chamber.name + (f", s/n {i.chamber_serial}" if i.chamber_serial else "")),
+        *_match_row(r),
         ("Electrometer", (i.electrometer or "-") + (f", s/n {i.electrometer_serial}" if i.electrometer_serial else "")),
         ("N_{D,w,Q0}", f"{i.ndw:.6g} {i.ndw_unit_label()}"),
         ("Calibration quality", "^{60}Co" if cal_tpr is None else f"photon beam, TPR_{{20,10}} = {cal_tpr:.3f}"),
@@ -422,6 +448,10 @@ def _photon_sections(r) -> tuple[list, list]:
          + ("positive" if i.user_polarity == "+" else "negative") + " (user)"),
     ]
     return s1, s2
+
+
+def _match_row(r) -> list[tuple[str, str]]:
+    return [] if r.match is None else [("  k_{Q} values of", f"{r.match.chamber_name} (Rev.1)")]
 
 
 def _electron_sections(r) -> tuple[list, list]:
@@ -442,6 +472,7 @@ def _electron_sections(r) -> tuple[list, list]:
     s1.append(("Phantom", i.phantom or "Water"))
     s2 = [
         ("Chamber", f"{ch.name}" + (f", s/n {i.chamber_serial}" if i.chamber_serial else "")),
+        *_match_row(r),
         ("Chamber position", (f"axis at {r.z_chamber:.2f} g/cm\u00b2 (z_{{ref}} + 0.5 r_{{cyl}})" if ch.cylindrical
                               else f"window inner surface at {r.z_chamber:.2f} g/cm\u00b2")),
         ("Electrometer", (i.electrometer or "-") + (f", s/n {i.electrometer_serial}" if i.electrometer_serial else "")),
@@ -454,12 +485,25 @@ def _electron_sections(r) -> tuple[list, list]:
          + ("positive" if i.user_polarity == "+" else "negative") + " (user)"),
     ]
     if i.calibration_method:
-        s2.insert(5, ("  method", i.calibration_method))
+        s2.insert(5 + len(_match_row(r)), ("  method", i.calibration_method))
     return s1, s2
 
 
-def worksheet_pdf(r, created: datetime | None = None) -> bytes:
-    """Render a photon or electron calibration result as an A4 PDF worksheet."""
+LOGO_BOX = (170.0, 40.0)  # largest logo on the worksheet, points (60 x 14 mm)
+
+
+def logo_size(logo: Logo, box: tuple[float, float] = LOGO_BOX) -> tuple[float, float]:
+    """Width and height in points of ``logo`` scaled to fit ``box``, keeping its proportions."""
+    w, h = box
+    return (w, w / logo.aspect) if logo.aspect > w / h else (h * logo.aspect, h)
+
+
+def worksheet_pdf(r, created: datetime | None = None, logo: Logo | str | bytes | None = None) -> bytes:
+    """Render a photon or electron calibration result as an A4 PDF worksheet.
+
+    ``logo``: a PNG or JPEG file (path, bytes or :class:`~trs398.logo.Logo`) printed at the top of the first page,
+    with the institution name beside it.
+    """
     from .report import decimals, modality, reading_sets, uncertainty_budget
 
     i = r.inputs
@@ -474,12 +518,21 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
     c = lay.c
     L, R, W = lay.left, lay.right, lay.width
 
+    # -- letterhead: logo and institution ------------------------------------------------------
+    logo = None if logo is None else load_logo(logo)
+    if logo is not None:
+        lw, lh = logo_size(logo)
+        c.image(logo, L, lay.y, lw, lh)
+        if i.institution:
+            c.text(L + lw + 14, lay.y + lh / 2 + 4, _fit(i.institution, W - lw - 14, 12, "bold"), 12, "bold", INK)
+        lay.y += lh + 8
+
     # -- title band --------------------------------------------------------------------------
     c.rect(L, lay.y, W, 58, fill=BAND)
     c.text(L + 12, lay.y + 21, f"Absorbed dose to water in a high-energy {kind} beam", 14, "bold", INK)
     c.text(L + 12, lay.y + 36, f"Reference dosimetry worksheet  |  IAEA TRS-398 Rev.1 (2024), Chapter {7 if electron else 6}", 8.5, "regular", MUTED)
     c.text(L + 12, lay.y + 50, beam, 9, "bold", ACCENT)
-    if i.institution:
+    if i.institution and logo is None:
         c.text(R - 12, lay.y + 36, _fit(i.institution, W * 0.38, 9.5, "bold"), 9.5, "bold", INK, "right")
     c.text(R - 12, lay.y + 50, f"Date of measurement: {when}", 8.5, "regular", INK, "right")
     lay.y += 66
@@ -529,6 +582,8 @@ def worksheet_pdf(r, created: datetime | None = None) -> bytes:
     env_w = W - read_w - 12
     first = 34.0
     roles = [role.replace("k_s", "k_{s}").replace("k_pol", "k_{pol}") for _, role, _ in sets]
+    if len(sets) > 3:  # narrow columns
+        roles = [role.replace("V1, opposite", "V1, opp.") for role in roles]
     rcols = [_Col("#", first, "center")] + [_Col(head + "\n" + role, (read_w - first) / len(sets), "right")
                                               for (head, _, _), role in zip(sets, roles)]
     rows = []

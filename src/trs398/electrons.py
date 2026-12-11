@@ -9,6 +9,9 @@ R50 instead of TPR20,10:
   calibrated in an electron beam (directly or by cross-calibration) from Table 21, Qint: R50 = 7.5 g/cm2;
 * D_w(z_max) = 100 D_w(z_ref) / PDD(z_ref).
 
+Chambers without electron data in Rev.1 use the values of the closest chamber that has them (see
+:mod:`trs398.matches`), or need a kQ from the user.
+
 Example
 -------
 >>> from trs398 import ElectronCalibration
@@ -32,10 +35,13 @@ from . import constants as C
 from . import data
 from .calibration import _CO60_NAMES, Finding, MeasurementMixin, ReadingCorrections, correct_readings, flatten_inputs
 from .calibration import PhotonCalibration, output_check
-from .chambers import ChamberNotFound, _norm, get_chamber
+from .chambers import ChamberNotFound, _norm, all_chambers
+from .matches import ChamberMatch, need_kq, with_match_uncertainty
 
 ChamberType = Literal["plane-parallel", "cylindrical"]
 
+#: where the electron kQ data come from, as named in notes
+ELECTRON_TABLES = "Tables 20 and 21"
 #: Rev.1 scope for electron beams: R50 up to 10 g/cm2 (about 25 MeV).
 R50_MAX: float = 10.0
 #: Cylindrical chambers may be used only for R50 >= 3 g/cm2 (Rev.1 Tables 18 and 19).
@@ -110,6 +116,26 @@ class ElectronChamber:
     fit_qint: tuple[float, float, float] | None = None  #: fit of the Table 21 row (this project)
     fit_co60_published: tuple[float, float, float] | None = None  #: Rev.1 Table 47
     cavity_radius_mm: float | None = None
+    #: the Rev.1 chamber whose values are used, for chambers without electron data of their own
+    match: ChamberMatch | None = None
+    note: str = ""
+    in_rev1: bool = True  #: False if the chamber is in none of the Rev.1 kQ tables (photon or electron)
+
+    @property
+    def has_kq(self) -> bool:
+        """False if no Rev.1 chamber is a sound match: kQ has to be entered."""
+        return self.table_co60 is not None or self.table_qint is not None
+
+    def match_note(self) -> str:
+        """The statement on whose kQ is used, or why there is none; empty for chambers with their own data."""
+        return "" if self.match is None else self.match.note(
+            self.name, ELECTRON_TABLES, listed=self.in_rev1, used="Table 20" if self.cylindrical else "Table 21")
+
+    def require_kq(self) -> None:
+        """Raise ValueError, with the reason, if the chamber has no kQ data."""
+        if not self.has_kq:
+            assert self.match is not None
+            raise ValueError(need_kq(self.match, self.name, ELECTRON_TABLES, listed=self.in_rev1))
 
     @property
     def cylindrical(self) -> bool:
@@ -122,11 +148,14 @@ class ElectronChamber:
     @property
     def r50_min(self) -> float:
         """Lowest tabulated R50 for this chamber (3 g/cm2 for cylindrical chambers)."""
+        if not self.has_kq:
+            return CYLINDRICAL_R50_MIN if self.cylindrical else min(self.r50_columns)
         rows = self.table_co60 if self.table_co60 is not None else self.table_qint or ()
         return min(x for x, v in zip(self.r50_columns, rows) if v is not None)
 
     def kq_co60(self, r50: float) -> float:
         """k_Q for a chamber calibrated in 60Co (Rev.1 Table 20, interpolated)."""
+        self.require_kq()
         if self.table_co60 is None or self.fit_co60 is None:
             raise ValueError(f"{self.name} is not in TRS-398 Rev.1 Table 20 (no kQ for a 60Co calibration); "
                              "calibrate it in an electron beam or by cross-calibration (Table 21)")
@@ -140,7 +169,11 @@ class ElectronChamber:
 
     @property
     def qint_source(self) -> str:
-        return "Rev.1 Table 21" if self.table_qint is not None else "Rev.1 Table 20, kQ / kQ(R50 = 7.5)"
+        text = "Rev.1 Table 21" if self.table_qint is not None else "Rev.1 Table 20, kQ / kQ(R50 = 7.5)"
+        return text + self._of_match() if self.has_kq else "to be entered"
+
+    def _of_match(self) -> str:
+        return f", values of the {self.match.chamber_name} (matched chamber)" if self.match and self.match.found else ""
 
     def kq_qint(self, r50: float) -> float:
         """k_Q,Qint with Qint: R50 = 7.5 g/cm2 (Table 21; for cylindrical chambers derived from Table 20)."""
@@ -160,7 +193,7 @@ class ElectronChamber:
 
 @cache
 def electron_chambers() -> tuple[ElectronChamber, ...]:
-    """Chamber types with Rev.1 electron data: Table 20 (60Co calibration) and/or Table 21."""
+    """The 16 chamber types with Rev.1 electron data (Tables 20 and 21), then all others (``match`` is set)."""
     table = data.electron_kq()
     cols = tuple(table["r50_columns"])
 
@@ -178,7 +211,38 @@ def electron_chambers() -> tuple[ElectronChamber, ...]:
             fit_co60_published=abc(row.get("fit_co60_published")),
             cavity_radius_mm=row.get("cavity_radius_mm"),
         ))
+    rev1 = {ch.id: ch for ch in out}
+    names = {ch.id: ch.name for ch in out}
+
+    def add(match_row: dict, **own: Any) -> None:
+        match = ChamberMatch.from_row(match_row, names)
+        to = rev1[match.chamber_id] if match.chamber_id else None
+        values: dict[str, Any] = dict(table_co60=None, table_qint=None)
+        if to:
+            # the 60Co kQ of plane-parallel chamber types differs by several percent (wall correction in 60Co),
+            # so only the energy dependence in electron beams (Table 21) is taken from a matched one
+            co60 = own["type"] == "cylindrical" or match.grade == "equivalent"
+            values = dict(table_co60=to.table_co60 if co60 else None, table_qint=to.table_qint,
+                          fit_co60=to.fit_co60 if co60 else None, fit_qint=to.fit_qint,
+                          fit_co60_published=to.fit_co60_published if co60 else None)
+        out.append(ElectronChamber(r50_columns=cols, match=match, **own, **values))
+
+    matches = data.chamber_matches()
+    photon = {ch.id: ch for ch in all_chambers()}
+    for key, row in matches["electron_matches"].items():
+        ch = photon[key]
+        add(row, id=ch.id, name=ch.name, manufacturer=ch.manufacturer, model=ch.model, type="cylindrical",
+            aliases=ch.aliases, cavity_radius_mm=row["cavity_radius_mm"], in_rev1=ch.in_rev1)
+    for row in matches["chambers"]:
+        add(row["electron"], id=row["id"], name=row["name"], manufacturer=row["manufacturer"], model=row["model"],
+            type=row["type"], aliases=tuple(row["aliases"]), cavity_radius_mm=row["cavity_radius_mm"],
+            note=row["note"], in_rev1=False)
     return tuple(out)
+
+
+def rev1_electron_chambers() -> tuple[ElectronChamber, ...]:
+    """Only the 16 chamber types of TRS-398 Rev.1 Tables 20 and 21."""
+    return tuple(c for c in electron_chambers() if c.match is None)
 
 
 def find_electron_chambers(query: str, limit: int = 5) -> list[ElectronChamber]:
@@ -214,12 +278,7 @@ def get_electron_chamber(query: "str | ElectronChamber") -> ElectronChamber:
         return partial[0]
     if len(partial) > 1:
         raise ChamberNotFound(query, partial, ambiguous=True)  # type: ignore[arg-type]
-    try:
-        photon_only = get_chamber(query)
-    except ChamberNotFound:
-        raise ChamberNotFound(query, find_electron_chambers(str(query))) from None  # type: ignore[arg-type]
-    raise ChamberNotFound(query, message=f"{photon_only.name} has no electron-beam data in TRS-398 Rev.1 Tables 20 and 21; "
-                                         "use one of: " + ", ".join(c.name for c in electron_chambers()))
+    raise ChamberNotFound(query, find_electron_chambers(str(query)))  # type: ignore[arg-type]
 
 
 def electron_uncertainty(chamber_type: str, calibration: Literal["co60", "electron"]) -> dict[str, Any]:
@@ -357,6 +416,13 @@ class ElectronCalibration(MeasurementMixin):
         if self.i50 is not None:
             info(f"R50 = {r50:.3f} g/cm2 {r50_basis}.")
         cal_r50 = self.calibration_r50()
+        match = chamber.match if self.kq_override is None else None
+        if match is not None:
+            if not match.found:
+                raise ValueError(need_kq(match, chamber.name, ELECTRON_TABLES, listed=chamber.in_rev1))
+            findings.append(Finding(match.level, chamber.match_note()))
+        if chamber.note:
+            info(f"{chamber.name}: {chamber.note}")
 
         # 1. reference conditions --------------------------------------------------------
         z_ref_cop = z_ref_electron(r50)
@@ -414,7 +480,8 @@ class ElectronCalibration(MeasurementMixin):
             if chamber.in_table20:
                 kq_table = chamber.kq_co60(r50)
                 kq_fit_published = chamber.kq_published_fit(r50)
-                table_method = "Rev.1 Table 20 (Q0 = 60Co), interpolated in the Eq. (98)/(99) form"
+                table_method = ("Rev.1 Table 20 (Q0 = 60Co), interpolated in the Eq. (98)/(99) form"
+                                + chamber._of_match())
             elif self.kq_override is None:
                 raise ValueError(chamber.name + " has no kQ for a 60Co calibration in Rev.1 Table 20: set "
                                  "calibration_quality to the R50 of the electron beam it was calibrated (or "
@@ -427,8 +494,10 @@ class ElectronCalibration(MeasurementMixin):
             if chamber.cylindrical and cal_r50 < CYLINDRICAL_R50_MIN:
                 warn(f"Calibration-beam R50 = {cal_r50:.2f} g/cm2 is below 3 g/cm2, where cylindrical chambers "
                      "should not be used.")
-            kq_qint_user, kq_qint_cal = chamber.kq_qint(r50), chamber.kq_qint(cal_r50)
-            kq_table = kq_qint_user / kq_qint_cal
+            kq_table = None
+            if chamber.has_kq:
+                kq_qint_user, kq_qint_cal = chamber.kq_qint(r50), chamber.kq_qint(cal_r50)
+                kq_table = kq_qint_user / kq_qint_cal
             table_method = (f"{chamber.qint_source}: kQ,Qint / kQ0,Qint with Q0: R50 = {cal_r50:g} g/cm2 "
                             f"(Qint: R50 = {QINT_R50:g} g/cm2)")
             if cal_r50 < CROSS_CALIBRATION_R50_MIN:
@@ -437,7 +506,9 @@ class ElectronCalibration(MeasurementMixin):
         if self.kq_override is not None:
             kq = float(self.kq_override)
             kq_method = f"entered directly ({self.kq_source})" if self.kq_source else "entered directly"
-            if kq_table is not None:
+            if not chamber.has_kq:
+                info(f"kQ,Q0 = {kq:.4f} entered for the {chamber.name}; TRS-398 Rev.1 has no value to compare it with.")
+            elif kq_table is not None:
                 diff = (kq / kq_table - 1.0) * 100.0
                 if abs(diff) >= 0.05:
                     info(f"kQ,Q0 entered directly ({kq:.4f}) differs by {diff:+.2f}% from Rev.1 ({kq_table:.4f}).")
@@ -458,7 +529,7 @@ class ElectronCalibration(MeasurementMixin):
             info("PDD(z_ref) not given: dose reported at z_ref only.")
         deviation = output_check(dose_zmax, self, warn)
 
-        unc = electron_uncertainty(chamber.type, "co60" if cal_r50 is None else "electron")
+        unc = with_match_uncertainty(electron_uncertainty(chamber.type, "co60" if cal_r50 is None else "electron"), match)
         return ElectronResult(
             inputs=self, chamber=chamber, r50=r50, r50_basis=r50_basis, z_ref=z_ref, z_chamber=z_point,
             cavity_radius_mm=radius, calibration_r50=cal_r50,
@@ -542,6 +613,11 @@ class ElectronResult:
     def warnings(self) -> list[Finding]:
         return [f for f in self.findings if f.level == "warning"]
 
+    @property
+    def match(self) -> ChamberMatch | None:
+        """The Rev.1 chamber whose kQ was used; None if the chamber has its own data or kQ was entered."""
+        return self.chamber.match if self.inputs.kq_override is None else None
+
     def to_dict(self) -> dict[str, Any]:
         from dataclasses import asdict
 
@@ -550,7 +626,9 @@ class ElectronResult:
             "modality": "electron",
             "inputs": self.inputs.to_dict(),
             "chamber": {"id": self.chamber.id, "name": self.chamber.name, "type": self.chamber.type,
-                        "in_rev1_table20": self.chamber.in_table20, "kq_qint_source": self.chamber.qint_source},
+                        "in_rev1_table20": self.chamber.in_table20 and self.chamber.match is None,
+                        "kq_qint_source": self.chamber.qint_source,
+                        "kq_match": None if self.match is None else self.match.to_dict()},
             "results": {
                 "r50": self.r50, "r50_basis": self.r50_basis, "z_ref": self.z_ref, "z_chamber": self.z_chamber,
                 "cavity_radius_mm": self.cavity_radius_mm, "calibration_r50": self.calibration_r50,
@@ -625,6 +703,8 @@ def cross_calibrate(reference: str | ElectronChamber, field_chamber: str | Elect
     if r50 > R50_MAX:
         findings.append(Finding("warning", f"R50 = {r50:g} g/cm2 is above the Rev.1 limit of {R50_MAX:g} g/cm2."))
     kq_ref = ref.kq_co60(r50)
+    if ref.match is not None:
+        findings.append(Finding(ref.match.level, ref.match_note()))
     dose = m_reference * ndw_reference_gy * kq_ref
     return CrossCalibration(r50=r50, reference=ref, field_chamber=fld, m_reference=m_reference, m_field=m_field,
                             ndw_reference_gy=ndw_reference_gy, kq_reference=kq_ref, dose_gy_per_mu=dose,

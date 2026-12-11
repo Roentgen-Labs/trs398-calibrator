@@ -11,12 +11,14 @@ You give it the linac beam quality, your chamber and its N<sub>D,w</sub> certifi
 readings and the room conditions. It works through the Rev.1 worksheet: k<sub>TP</sub>, k<sub>pol</sub>,
 k<sub>s</sub>, the FFF volume-averaging correction k<sub>vol</sub>, the Rev.1 k<sub>Q,Q0</sub>, and
 then D<sub>w,Q</sub> at z<sub>ref</sub> and z<sub>max</sub>. It checks the inputs as it goes and produces
-a **PDF worksheet with every meter reading**, ready to sign.
+a **PDF worksheet with every meter reading**, ready to sign, with your hospital's logo if you add one.
 
 - **Photons** (Chapter 6): TPR<sub>20,10</sub> 0.56–0.82, with or without flattening filter, SSD or SAD set-up, chamber calibrated in
   ⁶⁰Co or in a photon beam.
 - **Electrons** (Chapter 7): R<sub>50</sub> 1–10 g/cm², plane-parallel and cylindrical chambers, calibrated in ⁶⁰Co,
   in an electron beam, or by cross-calibration.
+- **[122 chamber models](docs/CHAMBERS.md)**: a chamber that Rev.1 does not list uses the Rev.1 values of the closest listed
+  chamber, and the worksheet says which one and why.
 
 It runs as a **desktop app**, a **command-line tool** (guided wizard or input file), a **Streamlit web app**
 and a **Python library**. The core, the desktop app and the PDF writer use only the Python standard library.
@@ -87,6 +89,11 @@ dose & options. The readings tab has a grid for M1 at +V1, M2 at −V1 and M3 at
 and pressure readings, which are averaged. Results, every correction factor and the findings update as you
 type. **Export PDF…** writes the signed-off worksheet. Inputs open from and save to TOML/JSON.
 
+**Logo on report** (tab 1, or File menu) puts your hospital's logo, with the institution name beside it, at the top of the
+PDF and HTML worksheets. Use a PNG or JPEG file; about 600 pixels wide is plenty, and a transparent background stays
+transparent. The app keeps a copy in the `.trs398` folder in your home folder, so the logo is still there next time, until
+you click **Remove**.
+
 ### Guided wizard
 
 ```console
@@ -130,6 +137,7 @@ $ trs398 example --electron > linac1_12MeV.toml      # a file with r50 or i50 is
 worksheet used for verification (below), and three electron examples with made-up readings: 12 MeV with a Roos
 chamber calibrated in ⁶⁰Co, 6 MeV with a cross-calibrated Roos chamber, and 18 MeV with an NE 2571. `--strict` makes the command exit with status 2 if any warning was
 raised, which is useful in scripts. `--html` and `--markdown` write the worksheet in those formats.
+`--logo hospital.png` (PNG or JPEG) puts a logo at the top of the PDF and HTML worksheets.
 
 Input files accept N<sub>D,w</sub> in Gy, cGy or mGy per nC (`ndw_unit = "cGy/nC"`), lists of temperature and
 pressure readings (`temperature_c = [21.0, 20.0, 20.5]`), and P<sub>0</sub> in the pressure unit of the
@@ -140,10 +148,10 @@ readings (`p0 = 1013.2`, `pressure_unit = "mbar"`).
 ```console
 $ trs398 kq "PTW 30013" 0.668            # kQ from Eq. (34), Table 16 and the 2000 value
 $ trs398 kq NE2571 0.70 --calibration-tpr 0.68   # chamber calibrated in a photon beam
-$ trs398 chambers                        # all 23 chamber types with a, b and kQ
+$ trs398 chambers                        # the chamber library, and whose kQ each one uses
 $ trs398 r50 5.00                        # R50 and z_ref from the depth-ionization curve
 $ trs398 ekq Roos 2.4 --calibration-r50 7.6      # electron kQ: 60Co and electron-beam calibration
-$ trs398 echambers                       # all 16 chamber types with electron data
+$ trs398 echambers                       # the same for electron beams
 $ trs398 cross-cal --reference NE2571 --ndw-ref 0.04527 --field Roos --r50 7.6 --m-ref 23.41 --m-field 12.63
 $ trs398 ktp 22.4 1006.2 --unit hpa
 $ trs398 kpol 12.423 -12.437
@@ -163,6 +171,7 @@ $ trs398 app
 The app has four tabs:
 
 - **Worksheet:** photon or electron beam, live results, findings, and downloads: the PDF worksheet, HTML/JSON reports and the inputs.
+  A logo uploaded in the sidebar goes on the PDF and HTML worksheets for that browser session.
 - **kQ explorer:** plots the Rev.1 photon curves against the 2000 values, and the electron curves.
 - **Tools:** single-factor calculators, R<sub>50</sub> and cross-calibration.
 - **What changed in Rev.1:** a summary of the changes.
@@ -207,7 +216,8 @@ print(result.z_ref, result.kq, result.dose_zmax_cgy_per_mu)        # 1.32 g/cm2,
 ```
 
 `trs398.report.to_pdf(result)` returns the PDF worksheet as bytes; `to_html`, `to_markdown`, `to_text` and
-`to_json` render the other formats.
+`to_json` render the other formats. `to_pdf` and `to_html` take `logo=` (a PNG or JPEG path, its bytes, or
+`trs398.load_logo(...)`).
 
 ## The formalism
 
@@ -247,6 +257,7 @@ The calculation raises a **warning** when:
 - TPR<sub>20,10</sub> lies outside the 0.56–0.82 range of Table 16, or R<sub>50</sub> outside 1–10 g/cm²;
 - an FFF beam is above 10 MV, which needs TRS-483;
 - the chamber is not reference class (PTW 31016 PinPoint 3D) or not yet shown to be (Exradin A28, PTW 31021);
+- the chamber is only an approximate match to a Rev.1 chamber (see [Chambers](#chambers));
 - the polarity effect is above 0.4 %;
 - k<sub>s</sub> is above 1.05 or below 1, or V<sub>1</sub>/V<sub>2</sub> is below 2;
 - the humidity is outside 20–80 %;
@@ -261,6 +272,31 @@ readings are handled: the dose depends only on the magnitude.
 
 ## Chambers
 
+The library has **122 models** from Capintec, Exradin, Far West, IBA and Wellhöfer, NE, Nuclear Associates, PTW, Rosalina,
+Sun Nuclear, Victoreen and others. **[docs/CHAMBERS.md](docs/CHAMBERS.md)** lists them all with the values each one uses. To find
+yours, type part of the model number (`30006`, `IC70`, `2611`, `FAR 65`).
+
+### Chambers that Rev.1 does not list
+
+Rev.1 has k<sub>Q</sub> for 23 chamber types in photon beams and 16 in electron beams. Any other chamber uses the Rev.1 values of the
+closest of these, by the rule of AAPM TG-51 (1999), Section XI: wall material first, then cavity radius, aluminium electrode and
+wall thickness. The worksheet states it, for example:
+
+> PTW 30006 Farmer is not listed in TRS-398 Rev.1. kQ,Q0 is taken from TRS-398 Rev.1 (2024) Table 16 / Eq. (34) for the PTW 30013
+> Farmer, which is a close match: predecessor of the 30013 with the same cavity and materials […]
+
+| Grade | Meaning | On the worksheet |
+|---|---|---|
+| equivalent | the same design under another model number | note |
+| close | same construction, published k<sub>Q</sub> within 0.5 % | note; 0.3 % added to the uncertainty |
+| approximate | one feature differs or is not confirmed; published k<sub>Q</sub>, if any, within 1 % | **warning**; 0.6 % added to the uncertainty |
+| none | no sound match, e.g. A-150 walls and steel electrodes | no dose until you enter k<sub>Q,Q0</sub> and its source |
+
+Only k<sub>Q</sub> comes from the matched chamber; the cavity length and radius are the chamber's own. A match is a substitute for
+data, not data: **confirm it once against a chamber that Rev.1 lists**, as TG-51 asks. If you have a k<sub>Q,Q0</sub> for your own
+chamber, enter it (`kq_override`, `kq_source`). If your model is missing, choose **Other cylindrical chamber** or
+**Other plane-parallel chamber**.
+
 ### Photon beams
 
 **Rev.1 Table 16:** Capintec PR-06C · Exradin A1SL, A12, A12S, A18, A19, A26, A28 · IBA CC13, CC25, FC23-C,
@@ -271,10 +307,8 @@ FC65-G, FC65-P · NE 2561/2611A, NE 2571 · PTW 30010, 30011, 30012, 30013, 3101
 [Alissa et al., Phys. Med. 94 (2022) 17–23](https://doi.org/10.1016/j.ejmp.2021.12.012). Those fits use the same
 functional form and ICRU 90 data, and agree with the similar PTW 30012 within 0.002. The worksheet labels these
 values as outside the code of practice and prints the PTW 30012 / IBA CC13 value beside them as a cross-check.
-For any other chamber, enter k<sub>Q,Q0</sub> directly (`kq_override`, `kq_source`).
 
-`trs398 chambers` lists all of them with their fit parameters. Look-up accepts model numbers and older names
-such as `30006`, `IC70`, `2611` or `600c`.
+**Matched:** 61 more cylindrical chambers. Another 12 need a k<sub>Q,Q0</sub> from you.
 
 ### Electron beams
 
@@ -283,12 +317,12 @@ such as `30006`, `IC70`, `2611` or `600c`.
 | ⁶⁰Co (Table 20) | PTW 34001 Roos · IBA NACP-02 | NE 2571 · IBA FC65-G · Exradin A12, A19 · PTW 30012, 30013 |
 | An electron beam, or cross-calibrated (Table 21) | the two above · PTW 34045 Advanced Markus, 23343 Markus · IBA PPC40, PPC05 · Exradin A10, A11, P11 · Sun Nuclear SNC350p | the six above, derived from Table 20 |
 
-The SNC600c and SNC125c have no electron data here: cross-calibrate a plane-parallel chamber against one of the
-cylindrical chambers in the table.
+Other cylindrical chambers are matched to the six above, and the Exradin P11TW, NACP-01 and Calcam to the plane-parallel ones. Matched
+plane-parallel chambers need an electron-beam or cross-calibration: the ⁶⁰Co k<sub>Q</sub> of one type is never used for another.
 
 ## Validation
 
-`pytest` runs 486 tests. The main one is a **grid of working conditions**, each compared with a second calculation
+`pytest` runs 796 tests. The main one is a **grid of working conditions**, each compared with a second calculation
 that does not use the program's own calculation code (`tests/test_conditions.py`):
 
 | | Photons | Electrons |
@@ -317,6 +351,9 @@ publication: see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for how the data w
 - The k<sub>vol</sub> formula agrees with the generic Table 11 to within 0.001.
 - The Table 17 budget adds in quadrature to 1.0 %.
 - Full worksheets are checked against independent hand calculations.
+- Every difference quoted for a chamber match is recalculated from the published tables and is within the limit of its
+  grade; every chamber in the library runs through a photon and an electron worksheet and the PDF.
+- The matching rule, applied to the reference-class Rev.1 chambers themselves, gives photon k<sub>Q</sub> within 0.4 % of each other.
 - The CLI, the wizard, the desktop app, the reports and the PDF structure are tested.
 
 ### Verified against a clinical worksheet

@@ -15,6 +15,7 @@ from trs398.electrons import (
     electron_uncertainty,
     get_electron_chamber,
     r50_from_i50,
+    rev1_electron_chambers,
     z_ref_electron,
 )
 
@@ -33,7 +34,7 @@ def run(capsys, *argv):
 
 
 def test_chamber_list():
-    chambers = electron_chambers()
+    chambers = rev1_electron_chambers()
     assert len(chambers) == 16
     assert sum(c.in_table20 for c in chambers) == 8
     assert sum(c.table_qint is not None for c in chambers) == 10
@@ -42,7 +43,7 @@ def test_chamber_list():
 
 def test_tables_decrease_with_energy():
     """kQ falls steadily with R50 for every chamber: catches a mistyped digit."""
-    for c in electron_chambers():
+    for c in rev1_electron_chambers():
         for row in (c.table_co60, c.table_qint):
             values = [v for v in row or () if v is not None]
             assert values == sorted(values, reverse=True), c.name
@@ -50,7 +51,7 @@ def test_tables_decrease_with_energy():
 
 def test_table_rows_follow_the_rev1_functional_form():
     """Each row lies on a + b exp(-R50/c) or a + b R50^-c: a second check on the transcription."""
-    for c in electron_chambers():
+    for c in rev1_electron_chambers():
         for row, fit, limit in ((c.table_co60, c.fit_co60, 3e-4), (c.table_qint, c.fit_qint, 3e-4)):
             if row is None:
                 continue
@@ -63,7 +64,7 @@ def test_table_rows_follow_the_rev1_functional_form():
 
 def test_published_fits_reproduce_table_20():
     """Table 47 parameters, transcribed separately, give the Table 20 values between and at the table points."""
-    checked = [c for c in electron_chambers() if c.fit_co60_published]
+    checked = [c for c in rev1_electron_chambers() if c.fit_co60_published]
     assert len(checked) == 5
     for c in checked:
         for n in range(int(c.r50_min * 20), 201):
@@ -79,7 +80,7 @@ def test_tables_20_and_21_agree():
 
 
 def test_qint_is_one_at_the_intermediate_quality():
-    for c in electron_chambers():
+    for c in rev1_electron_chambers():
         assert c.kq_qint(7.5) == pytest.approx(1.0, abs=2e-4), c.name
 
 
@@ -105,8 +106,7 @@ def test_r50_and_reference_depth():
 def test_chamber_lookup():
     assert get_electron_chamber("roos").name == "PTW 34001 Roos"
     assert get_electron_chamber("34045").name == "PTW 34045 Advanced Markus"
-    with pytest.raises(ChamberNotFound, match="no electron-beam data in TRS-398 Rev.1"):
-        get_electron_chamber("SNC600c")
+    assert get_electron_chamber("SNC600c").match.chamber_id == "ptw_30012"
     with pytest.raises(ChamberNotFound, match="No chamber called 'nonsense'"):
         get_electron_chamber("nonsense")
 

@@ -32,8 +32,9 @@ from typing import Any, Callable, ClassVar, Literal, Sequence
 
 from . import constants as C
 from .beam_quality import kq_q0_from_intermediate
-from .chambers import Chamber, get_chamber
+from .chambers import PHOTON_TABLES, Chamber, get_chamber
 from .corrections import RecombinationResult, k_pol, k_s, k_tp, k_vol_fff
+from .matches import ChamberMatch, need_kq
 
 Level = Literal["info", "warning"]
 _CO60_NAMES = {"co60", "co-60", "60co", "cobalt", "cobalt60", "cobalt-60", "60-co"}
@@ -463,12 +464,15 @@ class PhotonCalibration(MeasurementMixin):
         self._check_types()
         chamber = get_chamber(self.chamber)
         self._validate()
+        match = chamber.match if self.kq_override is None else None
+        if match is not None and not match.found:
+            raise ValueError(need_kq(match, chamber.name, PHOTON_TABLES))
 
         # 1. reference conditions --------------------------------------------------------
         tpr = float(self.tpr2010)
         lo, hi = chamber.fit_range
         if self.kq_override is None and not lo <= tpr <= hi:
-            where = "Rev.1 Table 16" if chamber.in_rev1 else "the data behind the published fit"
+            where = "Rev.1 Table 16" if chamber.has_table else "the data behind the published fit"
             warn(f"TPR20,10 = {tpr:.3f} is outside the range of {where} ({lo:g}-{hi:g}); "
                  "kQ is extrapolated from the fit.")
         if self.fff and tpr > C.FFF_TPR_UPPER:
@@ -479,8 +483,13 @@ class PhotonCalibration(MeasurementMixin):
             warn(f"Reference depth {self.z_ref:g} g/cm^2 differs from 10 g/cm^2 (Table 15).")
         if self.setup == "SSD" and not math.isclose(self.distance_cm, C.REFERENCE_CONDITIONS["distance_cm"]):
             warn(f"SSD {self.distance_cm:g} cm differs from the 100 cm reference distance (Table 15).")
+        if match is not None:
+            findings.append(Finding(match.level, chamber.match_note()))
         if not chamber.reference_class:
             warn(f"{chamber.name}: {chamber.note}")
+        elif chamber.match is not None:
+            if chamber.note:
+                info(f"{chamber.name}: {chamber.note}")
         elif not chamber.in_rev1 and self.kq_override is None:
             info(f"{chamber.name}: {chamber.note} Confirm that this source is accepted by your local protocol.")
 
@@ -519,8 +528,9 @@ class PhotonCalibration(MeasurementMixin):
             k = ch.kq(tpr)
             return k if cal_tpr is None else kq_q0_from_intermediate(k, ch.kq(cal_tpr))
 
-        kq_fit_value = kq_of(chamber)
+        kq_fit_value = kq_of(chamber) if chamber.has_kq else None
         fit_name = ("Rev.1 Eq. (34) fit" if chamber.in_rev1
+                    else f"Rev.1 Eq. (34) fit of the {chamber.match.chamber_name} (matched chamber)" if chamber.match
                     else "Alissa et al. 2022 fit in the Rev.1 Eq. (34) form (chamber not in Rev.1 Table 16)")
         if cal_tpr is None:
             if chamber.has_table and C.TPR_TABLE_MIN <= tpr <= C.TPR_TABLE_MAX:
@@ -532,16 +542,16 @@ class PhotonCalibration(MeasurementMixin):
         if self.kq_override is not None:
             kq = float(self.kq_override)
             kq_method = f"entered directly ({self.kq_source})" if self.kq_source else "entered directly"
-            diff = (kq / kq_fit_value - 1.0) * 100.0
-            if abs(diff) >= 0.05:
+            if kq_fit_value is None:
+                info(f"kQ,Q0 = {kq:.4f} entered for the {chamber.name}; TRS-398 Rev.1 has no value to compare it with.")
+            elif abs(diff := (kq / kq_fit_value - 1.0) * 100.0) >= 0.05:
                 info(f"kQ,Q0 entered directly ({kq:.4f}) differs by {diff:+.2f}% from the {fit_name} "
                      f"for the {chamber.name} ({kq_fit_value:.4f}).")
-        elif cal_tpr is None:
-            kq = kq_fit_value
-            kq_method = f"{fit_name}, Q0 = 60Co"
         else:
+            assert kq_fit_value is not None
             kq = kq_fit_value
-            kq_method = f"{fit_name}, kQ,Co / kQ0,Co with Q0 = TPR20,10 {cal_tpr:.3f}"
+            kq_method = (f"{fit_name}, Q0 = 60Co" if cal_tpr is None
+                         else f"{fit_name}, kQ,Co / kQ0,Co with Q0 = TPR20,10 {cal_tpr:.3f}")
         ndw_gy = self.ndw_gy()
         dose_zref = m_q * ndw_gy * kq
 
@@ -655,6 +665,11 @@ class CalibrationResult:
         return [f for f in self.findings if f.level == "warning"]
 
     @property
+    def match(self) -> ChamberMatch | None:
+        """The Rev.1 chamber whose kQ was used; None if the chamber has its own data or kQ was entered."""
+        return self.chamber.match if self.inputs.kq_override is None else None
+
+    @property
     def legacy_dose_change_pct(self) -> float | None:
         """How much Dw changes moving from the 2000 kQ to the Rev.1 kQ (percent)."""
         if self.kq_legacy_2000 is None:
@@ -673,6 +688,7 @@ class CalibrationResult:
                 "id": self.chamber.id, "name": self.chamber.name, "a": self.chamber.a, "b": self.chamber.b,
                 "tpr_co60": self.chamber.tpr_co60, "reference_class": self.chamber.reference_class,
                 "in_rev1_table16": self.chamber.in_rev1, "kq_source": self.chamber.source,
+                "kq_match": None if self.match is None else self.match.to_dict(),
             },
             "results": {
                 "m_raw": self.m_raw, "m_raw_rel_sd": self.m_raw_rel_sd, "m_per_mu": self.m_per_mu,

@@ -18,15 +18,17 @@ from typing import Any, Sequence
 
 from . import __version__, report
 from .calibration import CalibrationResult, PhotonCalibration, _as_list
-from .chambers import ChamberNotFound, all_chambers, get_chamber
+from .chambers import ChamberNotFound, all_chambers, find_chambers, get_chamber, library_order
 from .cli import EXAMPLE_ELECTRON, EXAMPLE_FFF, EXAMPLE_SSD
 from .electrons import (
     ElectronCalibration,
     ElectronResult,
     calibration_from_dict,
     electron_chambers,
+    find_electron_chambers,
     get_electron_chamber,
 )
+from .logo import Logo, LogoError, forget_logo, load_logo, save_logo, saved_logo
 from .report import decimals
 from .units import pressure_to_kpa
 
@@ -359,6 +361,7 @@ class App:
         self.error: str | None = None
         self._pending = None
         self.path: Path | None = None
+        self.logo: Logo | None = None  # printed on the PDF and HTML worksheets
         root.minsize(1120, 720)
         self._style()
 
@@ -406,6 +409,11 @@ class App:
 
         for key, var in self.vars.items():
             var.trace_add("write", lambda *_: self.schedule())
+        try:
+            self.logo = saved_logo()
+        except LogoError as exc:
+            self.status.set(f"The saved logo could not be read: {exc}")
+        self._show_logo()
         self.set_values(initial or form_defaults())
         self.recalculate()
 
@@ -434,6 +442,7 @@ class App:
         file.add_separator()
         file.add_command(label="Export PDF worksheet…", command=self.export_pdf_dialog, accelerator="Ctrl+P")
         file.add_command(label="Export HTML worksheet…", command=self.export_html_dialog)
+        file.add_command(label="Logo on the report…", command=self.choose_logo_dialog)
         file.add_separator()
         file.add_command(label="Quit", command=self.root.destroy)
         bar.add_cascade(label="File", menu=file)
@@ -492,6 +501,14 @@ class App:
         self._entry(g, "nominal_energy", 2)
         self._entry(g, "fff", 3, kind="check")
         self._entry(g, "nominal_dose_rate", 4)
+        ttk.Label(g, text="Logo on report").grid(row=5, column=0, sticky="w", padx=(0, 8), pady=3)
+        frame = ttk.Frame(g)
+        frame.grid(row=5, column=1, sticky="w", pady=3)
+        ttk.Button(frame, text="Choose…", command=self.choose_logo_dialog).pack(side="left")
+        self.logo_remove = ttk.Button(frame, text="Remove", command=self.remove_logo)
+        self.logo_remove.pack(side="left", padx=(6, 0))
+        self.logo_text = tk.StringVar(value="")
+        ttk.Label(frame, textvariable=self.logo_text, style="Muted.TLabel").pack(side="left", padx=(10, 0))
         g = self._group(tab, "Reference conditions")
         self.reference_group = g
         for n, (key, width) in enumerate((("tpr2010", 22), ("r50", 22), ("i50", 22), ("setup", 22), ("distance_cm", 22),
@@ -509,7 +526,7 @@ class App:
         tab = ttk.Frame(nb, padding=10)
         nb.add(tab, text="2  Chamber & electrometer")
         g = self._group(tab, "Ionization chamber and electrometer")
-        self._entry(g, "chamber", 0, 36, kind="combo", options=[c.name for c in all_chambers()])
+        self._entry(g, "chamber", 0, 46, kind="combo").configure(postcommand=self._list_chambers, height=20)
         self.chamber_info = tk.StringVar()
         ttk.Label(g, textvariable=self.chamber_info, style="Muted.TLabel", wraplength=430).grid(
             row=1, column=0, columnspan=2, sticky="w", pady=(0, 4))
@@ -681,10 +698,19 @@ class App:
                     widget.grid() if show else widget.grid_remove()
         for key, text in ELECTRON_LABELS.items():
             self.rows[key][0].configure(text=text if electron else FIELDS[key][0])
-        self.rows["chamber"][1].configure(values=[c.name for c in (electron_chambers() if electron else all_chambers())])
+        self._list_chambers()
         self.reference_group.configure(text=f"Reference conditions (Rev.1 Table {19 if electron else 15})")
         name = f"{self.path.name} — " if self.path else ""
         self.root.title(f"{name}TRS-398 Rev.1 {mode} calibration  ·  trs398 {__version__}")
+
+    def _list_chambers(self) -> None:
+        """Fill the chamber list: the whole library, or only what matches the text typed so far."""
+        electron = self.mode == "electron"
+        library = library_order(electron_chambers() if electron else all_chambers())
+        typed = self.vars["chamber"].get().strip()
+        if typed and all(c.name != typed for c in library):
+            library = (find_electron_chambers(typed, 50) if electron else find_chambers(typed, 50)) or library
+        self.rows["chamber"][1].configure(values=[c.name for c in library])
 
     def _notes_changed(self, _event=None) -> None:
         if self.notes.edit_modified():
@@ -731,17 +757,25 @@ class App:
         if values.get("modality") == "electron":
             try:
                 e = get_electron_chamber(values.get("chamber", ""))
+                if not e.has_kq:
+                    self.chamber_info.set(f"{e.type.capitalize()}  ·  no TRS-398 Rev.1 chamber matches: enter kQ,Q0 on tab 4")
+                    return
                 source = "Table 21" if e.table_qint is not None else "from Table 20"
                 route = (f"Co-60 calibration (Table 20) or electron-beam calibration ({source})" if e.in_table20
                          else f"electron-beam or cross-calibration only ({source})")
-                self.chamber_info.set(f"{e.type.capitalize()}  ·  {route}" + ("  ·  R50 ≥ 3 g/cm² only" if e.cylindrical else ""))
+                self.chamber_info.set((f"Uses the Rev.1 values of the {e.match.summary()}\n" if e.match else "")
+                                      + f"{e.type.capitalize()}  ·  {route}" + ("  ·  R50 ≥ 3 g/cm² only" if e.cylindrical else ""))
             except ChamberNotFound as exc:
                 self.chamber_info.set(str(exc))
             return
         try:
             ch = get_chamber(values.get("chamber", ""))
             length = f"nominal L = {ch.cavity_length_cm:g} cm" if ch.cavity_length_cm else "no nominal length on file"
-            if ch.in_rev1:
+            if not ch.has_kq:
+                text = f"No TRS-398 Rev.1 chamber matches: enter kQ,Q0 on tab 4  ·  {length}"
+            elif ch.match is not None:
+                text = f"Uses the Rev.1 Table 16 values of the {ch.match.summary()}  ·  {length}"
+            elif ch.in_rev1:
                 text = f"TRS-398 Rev.1 Table 16  ·  {length}"
             else:
                 text = f"Not in Rev.1 Table 16 — kQ from {ch.source}  ·  {length}"
@@ -778,6 +812,8 @@ class App:
             ("N_D,w,Q0", f"{r.ndw_gy:.6g}", f"Gy/{unit}"),
             ("k_Q,Q0", f"{r.kq:.4f}", r.kq_method),
         ]
+        if r.match is not None:
+            rows.append(("  values of", r.match.grade, f"{r.match.chamber_name}, TRS-398 Rev.1"))
         if r.modality == "electron":
             rows.insert(0, ("z_ref", f"{r.z_ref:.2f}", f"g/cm², R50 = {r.r50:.3f} g/cm²"
                             + (f"; chamber axis at {r.z_chamber:.2f}" if r.chamber.cylindrical else "")))
@@ -812,7 +848,8 @@ class App:
         self.badge.configure(text="Waiting for valid inputs", background="#f1f3f6", foreground="#5b6675")
         self.tree.delete(*self.tree.get_children())
         self._set_findings([("error", message)])
-        self.status.set(message)
+        # the full text is under Findings; a long line here would stretch the window
+        self.status.set(message if len(message) <= 110 else message[:107].rstrip() + "...")
         self.status_label.configure(foreground="#b3261e")
 
     def _set_findings(self, items: list[tuple[str, str]]) -> None:
@@ -883,8 +920,52 @@ class App:
         if result is None:
             raise ValueError(self.error or "The inputs are incomplete")
         p = Path(path)
-        p.write_bytes(report.to_pdf(result))
+        p.write_bytes(report.to_pdf(result, logo=self.logo))
         return p
+
+    # -- logo -------------------------------------------------------------------------------------
+    def set_logo(self, source: str | Path | bytes) -> Logo:
+        """Use ``source`` (PNG or JPEG) on every worksheet from now on, also after a restart."""
+        logo = load_logo(source)
+        self.logo = logo
+        self._show_logo()
+        try:
+            save_logo(logo)
+        except OSError as exc:
+            self.status.set(f"Logo set for this session only: it could not be saved ({exc.strerror or exc}).")
+        else:
+            self.status.set(f"Logo: {logo.describe()}. It is printed on every PDF and HTML worksheet until you remove it.")
+        return logo
+
+    def remove_logo(self) -> None:
+        self.logo = None
+        try:
+            forget_logo()
+        except OSError:
+            pass
+        self._show_logo()
+        self.status.set("Logo removed from the worksheets.")
+
+    def _show_logo(self) -> None:
+        if self.logo is None:
+            self.logo_text.set("none: PNG or JPEG, printed at the top of the PDF and HTML")
+            self.logo_remove.state(["disabled"])
+        else:
+            text = self.logo.describe()
+            self.logo_text.set(text if len(text) <= 48 else "…" + text[-47:])
+            self.logo_remove.state(["!disabled"])
+
+    def choose_logo_dialog(self) -> None:
+        from tkinter import filedialog, messagebox
+
+        path = filedialog.askopenfilename(title="Logo for the report", parent=self.root,
+                                          filetypes=[("PNG or JPEG image", "*.png *.jpg *.jpeg"), ("All files", "*.*")])
+        if not path:
+            return
+        try:
+            self.set_logo(path)
+        except LogoError as exc:
+            messagebox.showerror("Cannot use this logo", str(exc), parent=self.root)
 
     def export_pdf_dialog(self) -> None:
         self._export_dialog("pdf")
@@ -908,7 +989,7 @@ class App:
             if kind == "pdf":
                 self.export_pdf(path)
             else:
-                Path(path).write_text(report.to_html(self.result), encoding="utf-8")
+                Path(path).write_text(report.to_html(self.result, logo=self.logo), encoding="utf-8")
         except Exception as exc:  # noqa: BLE001
             messagebox.showerror("Could not export", str(exc), parent=self.root)
             return

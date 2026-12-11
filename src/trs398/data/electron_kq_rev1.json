@@ -488,8 +488,7 @@
    "aliases": [
     "FC65G",
     "FC65 G",
-    "Wellhofer FC65-G",
-    "IC70"
+    "Wellhofer FC65-G"
    ],
    "cavity_radius_mm": 3.1,
    "kq_co60": [
@@ -607,8 +606,7 @@
    "type": "cylindrical",
    "aliases": [
     "30013",
-    "PTW30013",
-    "30006"
+    "PTW30013"
    ],
    "cavity_radius_mm": 3.05,
    "kq_co60": [
@@ -644,8 +642,7 @@
    "type": "cylindrical",
    "aliases": [
     "30012",
-    "PTW30012",
-    "30004"
+    "PTW30012"
    ],
    "cavity_radius_mm": 3.05,
    "kq_co60": [

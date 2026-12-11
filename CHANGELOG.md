@@ -1,5 +1,39 @@
 # Changelog
 
+## 1.3.0 — 2026-12-11
+
+**New: a library of 122 chamber models** (was 35), in the desktop app, the web app, the command line and the Python library
+
+- A chamber without its own values in Rev.1 uses those of the closest listed chamber, matched by the rule of AAPM TG-51, Section XI.
+  The worksheet, the PDF and every report name that chamber, the Rev.1 table, the reason for the match and the published difference
+  in k<sub>Q</sub>. See [docs/CHAMBERS.md](docs/CHAMBERS.md).
+- Approximate matches give a warning. Close and approximate matches add 0.3 % and 0.6 % to the uncertainty budget.
+- Chambers with no sound match (A-150 walls, steel electrodes and others) are listed, say why, and ask for k<sub>Q,Q0</sub>.
+- All cylindrical chambers can now be chosen for electron beams.
+- "Other cylindrical chamber" and "Other plane-parallel chamber" for anything else.
+- The chamber list is alphabetical, and in the desktop app it shows only what matches the text you type.
+
+**New: your hospital's logo on the report**
+
+- PNG or JPEG, printed with the institution name at the top of the PDF and HTML worksheets. Transparent PNGs keep their
+  transparency. No new dependencies: the images are read with the standard library.
+- Desktop app: **Logo on report** on tab 1 or in the File menu; the logo is remembered until you remove it.
+  Web app: upload it in the sidebar. Command line: `--logo`. Python: `to_pdf(result, logo=...)`, `to_html(result, logo=...)`.
+- Files that cannot be used (GIF, SVG, WebP, damaged or very large files) are refused with a message that says what to do.
+
+**Changed**
+
+- PTW 30001, 30002, 30004, 30006 and Wellhöfer IC10, IC15, IC25, IC28, IC69, IC70 used to select their successors without saying so.
+  They are now separate entries with the same k<sub>Q</sub> as before and a note.
+- "PinPoint 3D" now asks which one: PTW 31016, 31022 or 31025.
+
+**Fixed**
+
+- The nominal cavity length of the IBA FC23-C was 12 mm; it is 8.8 mm. This lowers k<sub>vol</sub> in FFF beams by 0.02–0.05 %.
+- The web app kept the cavity length of the previous chamber when you changed chambers in an FFF beam, and filled in 2.3 cm for
+  chambers without one on file.
+- A long message no longer widens the desktop window.
+
 ## 1.2.0 — 2026-12-10
 
 **Fixed — please update if you use 1.0 or 1.1**

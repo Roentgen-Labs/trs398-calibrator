@@ -34,6 +34,11 @@ def photon_kq_legacy() -> dict:
     return load("photon_kq_2000_legacy")
 
 
+def chamber_matches() -> dict:
+    """Chambers without their own Rev.1 values, matched to a Rev.1 chamber (see :mod:`trs398.matches`)."""
+    return load("chamber_matches")
+
+
 def recombination() -> dict:
     """Rev.1 Table 10 two-voltage coefficients."""
     return load("recombination_rev1")

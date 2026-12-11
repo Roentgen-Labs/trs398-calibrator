@@ -9,6 +9,7 @@ from html import escape
 
 from . import __version__, data
 from .calibration import CalibrationResult
+from .matches import with_match_uncertainty
 
 #: what the report titles call each modality
 TITLES = {
@@ -125,6 +126,13 @@ def calibration_quality_text(r) -> str:
     return "60Co" if cal_tpr is None else f"photon beam, TPR20,10 = {cal_tpr:.3f}"
 
 
+def match_rows(r, label: str = "    k_Q values used") -> list[tuple[str, str]]:
+    """Names the Rev.1 chamber whose kQ is used, when the chamber has none of its own."""
+    if r.match is None:
+        return []
+    return [(label, f"{r.match.chamber_name}, TRS-398 Rev.1 (2024) ({r.match.grade} match, see findings)")]
+
+
 def _rows_electron(r) -> list[tuple[str, list[tuple[str, str]]]]:
     i = r.inputs
     unit = i.reading_unit or "nC"
@@ -144,6 +152,7 @@ def _rows_electron(r) -> list[tuple[str, list[tuple[str, str]]]]:
     s1.append(("Phantom", i.phantom or "Water"))
     s2 = [
         ("Chamber", f"{ch.name} ({ch.type})" + (f" (s/n {i.chamber_serial})" if i.chamber_serial else "")),
+        *match_rows(r),
         ("Chamber reference point at", f"{r.z_chamber:.2f} g/cm2"
          + (f" (axis 0.5 r_cyl = {0.5 * r.cavity_radius_mm:.2f} mm deeper than z_ref)" if ch.cylindrical and r.cavity_radius_mm
             else " (inner surface of the entrance window at z_ref)" if not ch.cylindrical else "")),
@@ -193,8 +202,8 @@ def uncertainty_budget(r) -> dict:
         return {"title": f"Rev.1 {u['table'].split(':')[0]}, {u['column']}", "steps": u["steps"],
                 "combined_total": u["combined_total"], "combined_total_2000": u["combined_total_2000"]}
     unc = data.uncertainty()
-    return {"title": "Rev.1 Table 17", "steps": unc["steps"], "combined_total": unc["combined_total"],
-            "combined_total_2000": 1.5}
+    return with_match_uncertainty({"title": "Rev.1 Table 17", "steps": unc["steps"], "combined_total": unc["combined_total"],
+                                   "combined_total_2000": 1.5}, r.match)
 
 
 def _rows(r: CalibrationResult) -> list[tuple[str, list[tuple[str, str]]]]:
@@ -219,6 +228,7 @@ def _rows(r: CalibrationResult) -> list[tuple[str, list[tuple[str, str]]]]:
         s1.append(("Phantom", i.phantom))
     s2 = [
         ("Chamber", r.chamber.name + (f" (s/n {i.chamber_serial})" if i.chamber_serial else "")),
+        *match_rows(r),
         ("Electrometer", (i.electrometer or "-") + (f" (s/n {i.electrometer_serial})" if i.electrometer_serial else "")),
         ("N_D,w,Q0", f"{i.ndw:.6g} {i.ndw_unit_label()}"
          + ("" if i.ndw_unit_label() == f"Gy/{unit}" else f" = {r.ndw_gy:.6g} Gy/{unit}")),
@@ -335,13 +345,24 @@ td:last-child { font-variant-numeric: tabular-nums; }
 .small { color: var(--muted); font-size: 12px; }
 .sign { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-top: 36px; }
 .sign div { border-top: 1px solid var(--ink); padding-top: 4px; color: var(--muted); font-size: 12px; }
+.brand { display: flex; align-items: center; gap: 16px; margin: 0 0 18px; }
+.brand img { max-height: 64px; max-width: 260px; }
+.brand span { font-size: 17px; font-weight: 600; }
 @media print { body { background: #fff; } main { border: 0; margin: 0; padding: 0; max-width: none; } }
 """
 
 
-def to_html(r: CalibrationResult) -> str:
+def to_html(r: CalibrationResult, logo=None) -> str:
+    """Printable HTML worksheet. ``logo``: PNG or JPEG (path, bytes or Logo), shown with the institution at the top."""
+    from .logo import load_logo
+
     i = r.inputs
     e = escape
+    brand = ""
+    if logo is not None:
+        logo = load_logo(logo)
+        name = f"<span>{e(i.institution)}</span>" if i.institution else ""
+        brand = f"<header class='brand'><img src='{logo.data_uri()}' alt='{e(i.institution or 'Logo')}'>{name}</header>"
     key = [("D<sub>w,Q</sub>(z<sub>ref</sub>)", f"{r.dose_zref_cgy_per_mu:.4f}", "cGy/MU")]
     if r.dose_zmax_cgy_per_mu is not None:
         key.append(("D<sub>w,Q</sub>(z<sub>max</sub>)", f"{r.dose_zmax_cgy_per_mu:.4f}", "cGy/MU"))
@@ -353,7 +374,7 @@ def to_html(r: CalibrationResult) -> str:
         "<!DOCTYPE html><html lang='en'><head><meta charset='utf-8'>",
         "<meta name='viewport' content='width=device-width, initial-scale=1'>",
         f"<title>TRS-398 Rev.1 {modality(r)} calibration - {e(i.accelerator or 'report')}</title>",
-        f"<style>{_CSS}</style></head><body><main>",
+        f"<style>{_CSS}</style></head><body><main>{brand}",
         f"<h1>{e(TITLES[modality(r)][0])}</h1>",
         f"<p class='sub'>IAEA TRS-398 Rev.1 (2024) &middot; {e(TITLES[modality(r)][1])}</p>",
         "<table class='meta'>" + "".join(f"<tr><td>{e(k)}</td><td>{e(v)}</td></tr>" for k, v in _header(r)) + "</table>",
@@ -381,8 +402,11 @@ def to_html(r: CalibrationResult) -> str:
     if modality(r) == "electron":
         source = "kQ data: TRS-398 Rev.1 Tables 20 and 21"
     else:
-        source = ("kQ data: TRS-398 Rev.1 Table 16 / Eq. (34) (Andreo et al. 2020)"
-                  + ("" if r.chamber.in_rev1 else f"; {e(r.chamber.name)}: {e(r.chamber.source)}"))
+        source = "kQ data: TRS-398 Rev.1 Table 16 / Eq. (34) (Andreo et al. 2020)"
+        if not r.chamber.in_rev1 and r.chamber.match is None:
+            source += f"; {e(r.chamber.name)}: {e(r.chamber.source)}"
+    if r.match is not None:
+        source += f"; {e(r.chamber.name)}: values of the {e(r.match.chamber_name)}"
     parts.append(f"<p class='small' style='margin-top:28px'>Generated by trs398 {__version__}. {source}. "
                  "This software is not a medical device: verify results against the official IAEA "
                  "publication and an independent calculation before clinical use.</p>")

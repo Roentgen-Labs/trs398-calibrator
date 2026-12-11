@@ -1,0 +1,3167 @@
+{
+ "title": "Chambers without their own TRS-398 Rev.1 values, matched to a Rev.1 chamber",
+ "rule": "AAPM TG-51 (1999), Section XI: match the wall material first, then the cavity radius, the presence of an aluminium electrode and the wall thickness; a match on that basis is expected to hold within 0.5%, and the user confirms it against a listed chamber. Among the candidates, the one with the smallest published kQ difference is taken.",
+ "grades": {
+  "equivalent": "same chamber or same design under another model number, by published statement or specification",
+  "close": "matching construction and published kQ of the two chambers within 0.5%. Without a published comparison: photon beams, the TG-51 rule is met; electron beams, wall thickness and cavity radius also agree within 0.002 g/cm2 and 0.05 mm, because Rev.1 chambers with the same wall and electrode differ by up to 0.9% there",
+  "approximate": "one feature differs or cannot be confirmed; published kQ, where there is any, within 1%",
+  "none": "no sound match: kQ has to be entered"
+ },
+ "limits_pct": {
+  "equivalent": 0.0,
+  "close": 0.5,
+  "approximate": 1.0
+ },
+ "difference": "largest difference between the published kQ of the two chambers in the same document: TPR20,10 0.62-0.80 for photons, R50 3-10 g/cm2 for electrons (4-10 for TRS-398 (2000), 1-10 for plane-parallel chambers). Monte Carlo data are used where both chambers have them, otherwise TRS-398 (2000) or TG-51.",
+ "sources": [
+  "AAPM TG-51 (1999) Table III",
+  "AAPM TG-51 (1999), Med. Phys. 26, 1847, Section XI and Table III",
+  "AAPM TG-51 addendum, McEwen et al., Med. Phys. 41 (2014) 041501",
+  "Muir and Rogers, Med. Phys. 37 (2010) 5939",
+  "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+  "TRS-398 (2000) Table 14",
+  "TRS-398 (2000) Table 18",
+  "TRS-398 (2000) V.12 (2006), Tables 3, 14, 18 and 19 as reprinted in the errata list"
+ ],
+ "chambers": [
+  {
+   "id": "ptw_30001",
+   "name": "PTW 30001 Farmer",
+   "manufacturer": "PTW",
+   "model": "30001",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.05,
+   "wall": "PMMA with graphite coating, 0.045 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30010",
+    "grade": "close",
+    "basis": "predecessor of the 30010 with the same cavity and materials; the graphite lining was redesigned (AAPM TG-51 addendum)",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14, which gives one row for both",
+    "evidence": [
+     "T14",
+     "30001/30010",
+     "30001/30010"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same cavity and the same wall and electrode materials",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the 30010",
+    "evidence": [
+     "MR14",
+     "30010",
+     "30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_30002",
+   "name": "PTW 30002 Farmer",
+   "manufacturer": "PTW",
+   "model": "30002",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.05,
+   "wall": "graphite, 0.079 g/cm2",
+   "electrode": "graphite",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30011",
+    "grade": "close",
+    "basis": "predecessor of the 30011 with the same cavity, graphite wall and graphite electrode",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14, which gives one row for both",
+    "evidence": [
+     "T14",
+     "30002/30011",
+     "30002/30011"
+    ]
+   },
+   "electron": {
+    "to": "ne_2571",
+    "grade": "close",
+    "basis": "graphite wall and similar cavity; the electrode is graphite instead of aluminium",
+    "difference_pct": 0.17,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the 30011",
+    "evidence": [
+     "MR14",
+     "30011",
+     "NE2571"
+    ]
+   }
+  },
+  {
+   "id": "ptw_30004",
+   "name": "PTW 30004 Farmer",
+   "manufacturer": "PTW",
+   "model": "30004",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.05,
+   "wall": "graphite, 0.079 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30012",
+    "grade": "close",
+    "basis": "predecessor of the 30012 with the same cavity, graphite wall and aluminium electrode",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14, which gives one row for both",
+    "evidence": [
+     "T14",
+     "30004/30012",
+     "30004/30012"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30012",
+    "grade": "close",
+    "basis": "predecessor of the 30012 with the same cavity, graphite wall and aluminium electrode",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 18, which gives one row for both",
+    "evidence": [
+     "T18",
+     "30004/30012",
+     "30004/30012"
+    ]
+   }
+  },
+  {
+   "id": "ptw_30006",
+   "name": "PTW 30006 Farmer",
+   "manufacturer": "PTW",
+   "model": "30006",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.05,
+   "wall": "PMMA with graphite layer, 0.057 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "predecessor of the 30013 with the same cavity and materials; the graphite lining was redesigned (AAPM TG-51 addendum)",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14, which gives one row for both",
+    "evidence": [
+     "T14",
+     "30006/30013",
+     "30006/30013"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "predecessor of the 30013 with the same cavity and materials",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 18, which gives one row for both",
+    "evidence": [
+     "T18",
+     "30006/30013",
+     "30006/30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_23333",
+   "name": "PTW 23333 Farmer",
+   "manufacturer": "PTW",
+   "model": "23333",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 21.9,
+   "cavity_radius_mm": 3.1,
+   "wall": "PMMA with graphite coating, 0.059 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30010",
+    "grade": "close",
+    "basis": "same wall and electrode materials and cavity radius; the 30001 that replaced it is equivalent (AAPM TG-51 Table III)",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "PTW 23333",
+     "30001/30010"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same cavity radius, wall and electrode materials",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the 30010",
+    "evidence": [
+     "MR14",
+     "30010",
+     "30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_23331",
+   "name": "PTW 23331 rigid stem 1.0 cm3",
+   "manufacturer": "PTW",
+   "model": "23331",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 1.0,
+   "cavity_length_mm": 22.0,
+   "cavity_radius_mm": 4.0,
+   "wall": "PMMA with graphite coating, 0.060 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30010",
+    "grade": "approximate",
+    "basis": "same wall and electrode materials, but cavity diameter 8 mm, above the 7 mm recommended in TRS-398",
+    "difference_pct": 0.21,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "PTW 23331",
+     "30001/30010"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "In TRS-398 (2000) Table 18 a chamber of the same dimensions (Victoreen 30-349) differs by up to 1.3% from the closest Rev.1 chamber, the PTW 30013."
+   }
+  },
+  {
+   "id": "ptw_23332",
+   "name": "PTW 23332 rigid stem 0.3 cm3",
+   "manufacturer": "PTW",
+   "model": "23332",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.3,
+   "cavity_length_mm": 18.0,
+   "cavity_radius_mm": 2.5,
+   "wall": "PMMA with graphite coating, 0.054 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31013",
+    "grade": "close",
+    "basis": "same wall and electrode materials and nearly the same cavity (2.5 and 2.75 mm radius)",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14, using the 31003 for the identical 31013",
+    "evidence": [
+     "T14",
+     "PTW 23332",
+     "PTW 31003"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "same wall and electrode materials, but a smaller cavity radius (2.5 and 3.05 mm)",
+    "difference_pct": 0.56,
+    "difference_source": "TRS-398 (2000) Table 18, for the Victoreen 30-348, which has the same dimensions",
+    "evidence": [
+     "T18",
+     "30-348",
+     "30006/30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_233641",
+   "name": "PTW 233641 flexible 0.3 cm3",
+   "manufacturer": "PTW",
+   "model": "233641",
+   "aliases": [
+    "23364"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.3,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": 2.75,
+   "wall": "PMMA with graphite coating",
+   "electrode": "aluminium",
+   "spec_source": "AAPM TG-51 (1999) Table III",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31013",
+    "grade": "equivalent",
+    "basis": "equivalent to the 31003 that replaced it (AAPM TG-51 Table III), which is identical to the 31013 (AAPM TG-51 addendum)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same wall and electrode materials and a similar cavity radius (2.75 and 3.05 mm)",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the 31013",
+    "evidence": [
+     "MR14",
+     "31013",
+     "30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_23323",
+   "name": "PTW 23323 micro 0.1 cm3",
+   "manufacturer": "PTW",
+   "model": "23323",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.1,
+   "cavity_length_mm": 12.0,
+   "cavity_radius_mm": 1.6,
+   "wall": "PMMA with graphite coating, 0.197 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31016",
+    "grade": "approximate",
+    "basis": "same wall and electrode materials and cavity radius (1.6 and 1.45 mm), but a thicker wall and a longer cavity",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14, using the 31014 for the 31016",
+    "evidence": [
+     "T14",
+     "PTW 23323",
+     "PTW 31014"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity too small for any cylindrical chamber of Rev.1 Table 20 to stand in for it in electron beams."
+   }
+  },
+  {
+   "id": "ptw_31002",
+   "name": "PTW 31002 flexible 0.125 cm3",
+   "manufacturer": "PTW",
+   "model": "31002",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.125,
+   "cavity_length_mm": 6.5,
+   "cavity_radius_mm": 2.75,
+   "wall": "PMMA with graphite coating, 0.078 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31010",
+    "grade": "close",
+    "basis": "predecessor of the 31010 with the same cavity, wall mass thickness and electrode material",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same wall and electrode materials and a similar cavity radius (2.75 and 3.05 mm)",
+    "difference_pct": 0.11,
+    "difference_source": "TRS-398 (2000) Table 18",
+    "evidence": [
+     "T18",
+     "31002/31003",
+     "30006/30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_31003",
+   "name": "PTW 31003 flexible 0.3 cm3",
+   "manufacturer": "PTW",
+   "model": "31003",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.3,
+   "cavity_length_mm": 16.3,
+   "cavity_radius_mm": 2.75,
+   "wall": "PMMA with graphite coating, 0.078 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31013",
+    "grade": "equivalent",
+    "basis": "identical to the 31013 that replaced it, by manufacturer's specification (AAPM TG-51 addendum)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same wall and electrode materials and a similar cavity radius (2.75 and 3.05 mm)",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the identical 31013",
+    "evidence": [
+     "MR14",
+     "31013",
+     "30013"
+    ]
+   }
+  },
+  {
+   "id": "ptw_31006",
+   "name": "PTW 31006 PinPoint (steel electrode)",
+   "manufacturer": "PTW",
+   "model": "31006",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": 5.0,
+   "cavity_radius_mm": 1.0,
+   "wall": "PMMA with graphite layer, 0.078 g/cm2",
+   "electrode": "steel",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   },
+   "electron": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   }
+  },
+  {
+   "id": "ptw_31014",
+   "name": "PTW 31014 PinPoint",
+   "manufacturer": "PTW",
+   "model": "31014",
+   "aliases": [
+    "PinPoint 31014"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": 5.0,
+   "cavity_radius_mm": 1.0,
+   "wall": "PMMA 0.57 mm + graphite 0.09 mm",
+   "electrode": "aluminium",
+   "spec_source": "Muir and Rogers 2010 Table I",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "ptw_31016",
+    "grade": "close",
+    "basis": "same PMMA and graphite wall and thin aluminium electrode, similar cavity",
+    "difference_pct": 0.03,
+    "difference_source": "Muir and Rogers, Med. Phys. 37 (2010) 5939",
+    "evidence": [
+     "MR10",
+     "31014",
+     "31016"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity radius far below that of the Rev.1 Table 20 chambers; TRS-398 (2000) Table 18 gives the 31014 PinPoint up to 2.0% more than the PTW 30013."
+   }
+  },
+  {
+   "id": "ptw_31015",
+   "name": "PTW 31015 PinPoint 0.03 cm3",
+   "manufacturer": "PTW",
+   "model": "31015",
+   "aliases": [
+    "PinPoint 31015"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.03,
+   "cavity_length_mm": 5.0,
+   "cavity_radius_mm": 1.45,
+   "wall": "not confirmed",
+   "electrode": "not confirmed",
+   "spec_source": "PTW product page",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "ptw_31016",
+    "grade": "approximate",
+    "basis": "same PinPoint series and cavity radius (1.45 mm); the wall and electrode are not given on the PTW product page",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity radius far below that of the Rev.1 Table 20 chambers; TRS-398 (2000) Table 18 gives the 31014 PinPoint up to 2.0% more than the PTW 30013."
+   }
+  },
+  {
+   "id": "ptw_31022",
+   "name": "PTW 31022 PinPoint 3D",
+   "manufacturer": "PTW",
+   "model": "31022",
+   "aliases": [
+    "PinPoint 3D 31022"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.016,
+   "cavity_length_mm": 2.9,
+   "cavity_radius_mm": 1.45,
+   "wall": "PMMA and graphite, 0.084 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "PTW product page",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "ptw_31016",
+    "grade": "close",
+    "basis": "current PinPoint 3D, with the same cavity as the 31016 (2.9 mm long, 1.45 mm radius)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity radius far below that of the Rev.1 Table 20 chambers; TRS-398 (2000) Table 18 gives the 31014 PinPoint up to 2.0% more than the PTW 30013."
+   }
+  },
+  {
+   "id": "ptw_31025",
+   "name": "PTW 31025 PinPoint 3D MR",
+   "manufacturer": "PTW",
+   "model": "31025",
+   "aliases": [
+    "PinPoint 3D MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.016,
+   "cavity_length_mm": 2.9,
+   "cavity_radius_mm": 1.45,
+   "wall": "PMMA and graphite, 0.084 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "PTW product page",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry. No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "ptw_31016",
+    "grade": "close",
+    "basis": "MR version of the 31022 with the same specifications (PTW), and the same cavity as the 31016",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity radius far below that of the Rev.1 Table 20 chambers; TRS-398 (2000) Table 18 gives the 31014 PinPoint up to 2.0% more than the PTW 30013."
+   }
+  },
+  {
+   "id": "ptw_31023",
+   "name": "PTW 31023 PinPoint",
+   "manufacturer": "PTW",
+   "model": "31023",
+   "aliases": [
+    "PinPoint 31023"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": 5.0,
+   "cavity_radius_mm": 1.0,
+   "wall": "PMMA and graphite",
+   "electrode": "aluminium",
+   "spec_source": "Z. Med. Phys., S0939-3889(18)30113-2 (characterization of the 31023)",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "ptw_31016",
+    "grade": "close",
+    "basis": "successor of the 31014 with the same cavity and a thicker aluminium electrode",
+    "difference_pct": 0.03,
+    "difference_source": "Muir and Rogers, Med. Phys. 37 (2010) 5939, for the 31014",
+    "evidence": [
+     "MR10",
+     "31014",
+     "31016"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity radius far below that of the Rev.1 Table 20 chambers; TRS-398 (2000) Table 18 gives the 31014 PinPoint up to 2.0% more than the PTW 30013."
+   }
+  },
+  {
+   "id": "ptw_31024",
+   "name": "PTW 31024 Semiflex 3D MR",
+   "manufacturer": "PTW",
+   "model": "31024",
+   "aliases": [
+    "Semiflex 3D MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.07,
+   "cavity_length_mm": 4.8,
+   "cavity_radius_mm": 2.4,
+   "wall": "PMMA and graphite, 0.084 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "PTW product page",
+   "reference_class": false,
+   "note": "The 31021 is not yet shown to meet reference-class criteria (Andreo et al. 2020). No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "ptw_31021",
+    "grade": "equivalent",
+    "basis": "MR version with the same specifications as the 31021 (PTW)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "same wall and electrode materials, but a smaller cavity radius (2.4 and 3.05 mm)",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "iba_ic70",
+   "name": "Wellhofer IC70 Farmer",
+   "manufacturer": "Scanditronix-Wellhofer",
+   "model": "IC70",
+   "aliases": [
+    "IC 70"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.65,
+   "cavity_length_mm": 23.1,
+   "cavity_radius_mm": 3.1,
+   "wall": "graphite, 0.073 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65g",
+    "grade": "equivalent",
+    "basis": "earlier model number of the FC65-G (listed on one line in TRS-398 (2000), from manufacturer's data)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "iba_fc65g",
+    "grade": "equivalent",
+    "basis": "earlier model number of the FC65-G (listed on one line in TRS-398 (2000), from manufacturer's data)",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "iba_ic69",
+   "name": "Wellhofer IC69 Farmer",
+   "manufacturer": "Scanditronix-Wellhofer",
+   "model": "IC69",
+   "aliases": [
+    "IC 69"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.65,
+   "cavity_length_mm": 23.1,
+   "cavity_radius_mm": 3.1,
+   "wall": "POM (Delrin), 0.057 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65p",
+    "grade": "equivalent",
+    "basis": "earlier model number of the FC65-P (listed on one line in TRS-398 (2000), from manufacturer's data)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same cavity radius, aluminium electrode and wall mass thickness; plastic walls of different type",
+    "difference_pct": 0.21,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the FC65-P",
+    "evidence": [
+     "MR14",
+     "FC65-P",
+     "30013"
+    ]
+   }
+  },
+  {
+   "id": "iba_ic28",
+   "name": "Wellhofer IC28 short Farmer",
+   "manufacturer": "Scanditronix-Wellhofer",
+   "model": "IC28",
+   "aliases": [
+    "IC 28"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.23,
+   "cavity_length_mm": 8.8,
+   "cavity_radius_mm": 3.1,
+   "wall": "C-552, 0.070 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc23c",
+    "grade": "equivalent",
+    "basis": "earlier model number of the FC23-C (listed on one line in TRS-398 (2000), from manufacturer's data)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.36,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the FC23-C",
+    "evidence": [
+     "MR14",
+     "FC23-C",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "iba_ic25",
+   "name": "Wellhofer IC25",
+   "manufacturer": "Scanditronix-Wellhofer",
+   "model": "IC25",
+   "aliases": [
+    "IC 25"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.25,
+   "cavity_length_mm": 10.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.070 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc25",
+    "grade": "equivalent",
+    "basis": "earlier model number of the CC25 (listed on one line in TRS-398 (2000), from manufacturer's data)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.32,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC25",
+    "evidence": [
+     "MR14",
+     "CC25",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "iba_ic15",
+   "name": "Wellhofer IC15",
+   "manufacturer": "Scanditronix-Wellhofer",
+   "model": "IC15",
+   "aliases": [
+    "IC 15"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.13,
+   "cavity_length_mm": 5.8,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.070 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "equivalent",
+    "basis": "earlier model number of the CC13 (listed on one line in TRS-398 (2000), from manufacturer's data)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC13",
+    "evidence": [
+     "MR14",
+     "CC13",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "iba_ic10",
+   "name": "Wellhofer IC10",
+   "manufacturer": "Scanditronix-Wellhofer",
+   "model": "IC10",
+   "aliases": [
+    "IC 10"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.14,
+   "cavity_length_mm": 6.3,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.068 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "equivalent",
+    "basis": "replaced by the CC13 with no significant change in construction; the AAPM TG-51 addendum uses the CC13 values for it",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC13",
+    "evidence": [
+     "MR14",
+     "CC13",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "iba_cc08",
+   "name": "IBA CC08 (IC05, IC06)",
+   "manufacturer": "IBA",
+   "model": "CC08",
+   "aliases": [
+    "IC05",
+    "IC06",
+    "IC5",
+    "IC 05",
+    "IC 06",
+    "Wellhofer IC05",
+    "Wellhofer IC06",
+    "Wellhofer CC08"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.08,
+   "cavity_length_mm": 4.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.070 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3; IBA data sheet",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "close",
+    "basis": "same series, C-552 wall and electrode and cavity radius; shorter cavity",
+    "difference_pct": 0.18,
+    "difference_source": "Muir and Rogers, Med. Phys. 37 (2010) 5939",
+    "evidence": [
+     "MR10",
+     "CC08",
+     "CC13"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC13, to which TRS-398 (2000) gives the same electron kQ",
+    "evidence": [
+     "MR14",
+     "CC13",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "iba_cc04",
+   "name": "IBA CC04 (IC04)",
+   "manufacturer": "IBA",
+   "model": "CC04",
+   "aliases": [
+    "IC04",
+    "IC4",
+    "IC 04",
+    "Wellhofer IC04",
+    "Wellhofer CC04"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.04,
+   "cavity_length_mm": 3.6,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552, 0.070 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3; IBA data sheet",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "close",
+    "basis": "same series, C-552 wall of the same thickness and C-552 electrode; smaller cavity (2 and 3 mm radius)",
+    "difference_pct": 0.06,
+    "difference_source": "Muir and Rogers, Med. Phys. 37 (2010) 5939",
+    "evidence": [
+     "MR10",
+     "CC04",
+     "CC13"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode, but a smaller cavity radius (2 and 3.05 mm)",
+    "difference_pct": 0.76,
+    "difference_source": "TRS-398 (2000) Table 18",
+    "evidence": [
+     "T18",
+     "CC04",
+     "Exradin A12"
+    ]
+   }
+  },
+  {
+   "id": "iba_cc13s",
+   "name": "IBA CC13-S",
+   "manufacturer": "IBA",
+   "model": "CC13-S",
+   "aliases": [
+    "CC13S"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.13,
+   "cavity_length_mm": 5.8,
+   "cavity_radius_mm": 3.0,
+   "wall": "PEEK and C-552, 0.154 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "IBA data sheet",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "approximate",
+    "basis": "same cavity, C-552 inner wall and C-552 electrode as the CC13, with an added PEEK layer",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "approximate",
+    "basis": "same cavity radius, C-552 inner wall and electrode, with an added PEEK layer",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "iba_cc01",
+   "name": "IBA CC01",
+   "manufacturer": "IBA",
+   "model": "CC01",
+   "aliases": [
+    "Wellhofer CC01"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.01,
+   "cavity_length_mm": 3.6,
+   "cavity_radius_mm": 1.0,
+   "wall": "C-552, 0.088 g/cm2",
+   "electrode": "steel",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   },
+   "electron": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   }
+  },
+  {
+   "id": "iba_razor",
+   "name": "IBA RAZOR chamber",
+   "manufacturer": "IBA",
+   "model": "RAZOR",
+   "aliases": [
+    "Razor",
+    "Razor ion chamber"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.01,
+   "cavity_length_mm": 3.6,
+   "cavity_radius_mm": 1.0,
+   "wall": "C-552, 0.088 g/cm2",
+   "electrode": "graphite",
+   "spec_source": "IBA RAZOR chamber data sheet",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "exradin_a26",
+    "grade": "approximate",
+    "basis": "the smallest Rev.1 chamber with a C-552 wall and a low-Z electrode; the RAZOR cavity is smaller (1.0 and 1.65 mm radius)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity too small for any cylindrical chamber of Rev.1 Table 20 to stand in for it in electron beams."
+   }
+  },
+  {
+   "id": "iba_razor_nano",
+   "name": "IBA RAZOR Nano chamber (CC003)",
+   "manufacturer": "IBA",
+   "model": "RAZOR Nano",
+   "aliases": [
+    "Razor Nano",
+    "CC003"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.003,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "not confirmed",
+   "electrode": "not confirmed",
+   "spec_source": "IBA detector brochure (2018)",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "Cavity of 0.003 cm3, far smaller than any Rev.1 chamber; made for small-field scanning."
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity too small for any cylindrical chamber of Rev.1 Table 20 to stand in for it in electron beams."
+   }
+  },
+  {
+   "id": "exradin_a1",
+   "name": "Exradin A1 Miniature Shonka",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A1",
+   "aliases": [
+    "A1",
+    "A1 mini Shonka"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.053,
+   "cavity_length_mm": 5.7,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552, 1.0 mm",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3; Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "exradin_a1sl",
+    "grade": "close",
+    "basis": "same internal dimensions, collecting volume and C-552 construction as the A1SL (Standard Imaging); only the stem differs",
+    "difference_pct": 0.22,
+    "difference_source": "Muir and Rogers, Med. Phys. 37 (2010) 5939",
+    "evidence": [
+     "MR10",
+     "A1",
+     "A1SL"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode, but a smaller cavity radius (2 and 3.05 mm)",
+    "difference_pct": 0.89,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the A1SL",
+    "evidence": [
+     "MR14",
+     "A1SL",
+     "A12"
+    ]
+   }
+  },
+  {
+   "id": "exradin_a2",
+   "name": "Exradin A2 Spokas",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A2",
+   "aliases": [
+    "A2",
+    "A2 Spokas"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.53,
+   "cavity_length_mm": 11.4,
+   "cavity_radius_mm": 4.7,
+   "wall": "C-552, 1.0 mm",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3; Muir and Rogers 2010 Table I",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "exradin_a12s",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode and a similar cavity length, but cavity diameter 9.4 mm, above the 7 mm recommended in TRS-398",
+    "difference_pct": 0.1,
+    "difference_source": "Muir and Rogers, Med. Phys. 37 (2010) 5939",
+    "evidence": [
+     "MR10",
+     "A2",
+     "A12S"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode, but cavity diameter 9.4 mm, above the 7 mm recommended in TRS-398",
+    "difference_pct": 0.76,
+    "difference_source": "TRS-398 (2000) Table 18",
+    "evidence": [
+     "T18",
+     "Exradin A2",
+     "Exradin A12"
+    ]
+   }
+  },
+  {
+   "id": "exradin_a12mr",
+   "name": "Exradin A12MR",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A12MR",
+   "aliases": [
+    "A12MR",
+    "A12 MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.64,
+   "cavity_length_mm": 24.2,
+   "cavity_radius_mm": 3.05,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "exradin_a12",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A12 (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A12 (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "exradin_a19mr",
+   "name": "Exradin A19MR",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A19MR",
+   "aliases": [
+    "A19MR",
+    "A19 MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.62,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": 3.05,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "exradin_a19",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A19 (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A19 (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "exradin_a12smr",
+   "name": "Exradin A12SMR",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A12SMR",
+   "aliases": [
+    "A12SMR",
+    "A12S MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.24,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": 3.05,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "exradin_a12s",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A12S (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.13,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the A12S",
+    "evidence": [
+     "MR14",
+     "A12S",
+     "A12"
+    ]
+   }
+  },
+  {
+   "id": "exradin_a1slmr",
+   "name": "Exradin A1SLMR",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A1SLMR",
+   "aliases": [
+    "A1SLMR",
+    "A1SL MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.053,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "exradin_a1sl",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A1SL (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode, but a smaller cavity radius (2 and 3.05 mm)",
+    "difference_pct": 0.89,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the A1SL",
+    "evidence": [
+     "MR14",
+     "A1SL",
+     "A12"
+    ]
+   }
+  },
+  {
+   "id": "exradin_a28mr",
+   "name": "Exradin A28MR",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A28MR",
+   "aliases": [
+    "A28MR",
+    "A28 MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.125,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": 2.9,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": false,
+   "note": "The A28 is not yet shown to meet reference-class criteria (Andreo et al. 2020). No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "exradin_a28",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A28 (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode materials and a similar cavity radius (2.9 and 3.05 mm), with a thicker wall",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "exradin_a26mr",
+   "name": "Exradin A26MR",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A26MR",
+   "aliases": [
+    "A26MR",
+    "A26 MR"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": 1.65,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "No magnetic-field correction is applied: do not use this worksheet with the field of an MR-linac on.",
+   "photon": {
+    "to": "exradin_a26",
+    "grade": "equivalent",
+    "basis": "MR-compatible version of the A26 (Standard Imaging)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": null,
+    "reason": "Cavity too small for any cylindrical chamber of Rev.1 Table 20 to stand in for it in electron beams."
+   }
+  },
+  {
+   "id": "exradin_a14",
+   "name": "Exradin A14 Microchamber",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A14",
+   "aliases": [
+    "A14"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": 2.0,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552",
+   "electrode": "silver-plated copper-covered steel",
+   "spec_source": "Muir and Rogers 2010 Table I",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "Its kQ differs by 0.9% or more from every comparable C-552 chamber of Rev.1 (Muir and Rogers, Med. Phys. 37 (2010) 5939), because of the high-Z central electrode."
+   },
+   "electron": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   }
+  },
+  {
+   "id": "exradin_a14sl",
+   "name": "Exradin A14SL Slimline Microchamber",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A14SL",
+   "aliases": [
+    "A14SL"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": 2.0,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552",
+   "electrode": "silver-plated copper-covered steel",
+   "spec_source": "Muir and Rogers 2010 Table I",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "Its kQ differs by 1.1% or more from every comparable C-552 chamber of Rev.1 (Muir and Rogers, Med. Phys. 37 (2010) 5939), because of the high-Z central electrode."
+   },
+   "electron": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   }
+  },
+  {
+   "id": "exradin_a16",
+   "name": "Exradin A16 MicroPoint",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A16",
+   "aliases": [
+    "A16"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.007,
+   "cavity_length_mm": 2.4,
+   "cavity_radius_mm": 1.2,
+   "wall": "C-552",
+   "electrode": "silver-plated copper-covered steel",
+   "spec_source": "Muir and Rogers 2010 Table I",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "Its kQ differs by 1.9% or more from every comparable C-552 chamber of Rev.1 (Muir and Rogers, Med. Phys. 37 (2010) 5939), because of the high-Z central electrode."
+   },
+   "electron": {
+    "to": null,
+    "reason": "High-Z (steel or silver-plated) central electrode: its correction differs by up to 3% from that of an aluminium electrode and depends on the beam (Muir and Rogers, Med. Phys. 38 (2011) 1081), so no Rev.1 chamber can stand in for it."
+   }
+  },
+  {
+   "id": "exradin_t1",
+   "name": "Exradin T1 Miniature Shonka",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin T1",
+   "aliases": [
+    "T1"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.053,
+   "cavity_length_mm": 5.7,
+   "cavity_radius_mm": 2.0,
+   "wall": "A-150, 0.113 g/cm2",
+   "electrode": "A-150",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   },
+   "electron": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   }
+  },
+  {
+   "id": "exradin_t2",
+   "name": "Exradin T2 Spokas",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin T2",
+   "aliases": [
+    "T2"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.53,
+   "cavity_length_mm": 11.4,
+   "cavity_radius_mm": 4.7,
+   "wall": "A-150, 0.113 g/cm2",
+   "electrode": "A-150",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   },
+   "electron": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   }
+  },
+  {
+   "id": "exradin_t14",
+   "name": "Exradin T14 Microchamber",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin T14",
+   "aliases": [
+    "T14"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.015,
+   "cavity_length_mm": 2.0,
+   "cavity_radius_mm": 2.0,
+   "wall": "A-150, 1.0 mm",
+   "electrode": "silver-plated copper-covered steel",
+   "spec_source": "Muir and Rogers 2010 Table I",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   },
+   "electron": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   }
+  },
+  {
+   "id": "exradin_a17",
+   "name": "Exradin A17 Slice Therapy",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A17",
+   "aliases": [
+    "A17"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 1.91,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "C-552",
+   "electrode": "C-552",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": false,
+   "note": "Long chamber for slice (tomotherapy) and phantom QA measurements, not for reference dosimetry in a 10 cm x 10 cm field.",
+   "photon": {
+    "to": null,
+    "reason": "Long chamber for slice (tomotherapy) and phantom QA measurements, not for reference dosimetry in a 10 cm x 10 cm field."
+   },
+   "electron": {
+    "to": null,
+    "reason": "Long chamber for slice (tomotherapy) and phantom QA measurements, not for reference dosimetry in a 10 cm x 10 cm field."
+   }
+  },
+  {
+   "id": "ne_2505_3a",
+   "name": "NE 2505/3, 3A Farmer",
+   "manufacturer": "NE Technology",
+   "model": "2505/3A",
+   "aliases": [
+    "NE 2505/3A",
+    "2505-3A",
+    "NE2505/3A"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.0,
+   "cavity_radius_mm": 3.2,
+   "wall": "graphite, 0.065 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ne_2571",
+    "grade": "equivalent",
+    "basis": "same cavity, graphite wall and aluminium electrode as the NE 2571 (TRS-398 (2000) Table 3), with identical kQ in TRS-398 (2000) Table 14",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "2505/3, 3A",
+     "NE 2571"
+    ]
+   },
+   "electron": {
+    "to": "ne_2571",
+    "grade": "equivalent",
+    "basis": "same cavity, graphite wall and aluminium electrode as the NE 2571, with the same electron conversion factor in AAPM TG-51 Table III",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "ne_2505_3b",
+   "name": "NE 2505/3, 3B Farmer (nylon wall)",
+   "manufacturer": "NE Technology",
+   "model": "2505/3B",
+   "aliases": [
+    "NE 2505/3B",
+    "2505-3B",
+    "NE2505/3B"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.0,
+   "cavity_radius_mm": 3.15,
+   "wall": "nylon 66, 0.041 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "no Rev.1 chamber has a nylon wall; the PTW 30013 (PMMA and graphite) has the closest published kQ, the same electrode material and nearly the same cavity radius",
+    "difference_pct": 0.41,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "2505/3, 3B",
+     "30006/30013"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "ne_2505",
+   "name": "NE 2505 Farmer (Tufnol wall)",
+   "manufacturer": "NE Technology",
+   "model": "2505",
+   "aliases": [
+    "NE2505"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "Tufnol, 0.075 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "no Rev.1 chamber has a Tufnol wall; the PTW 30013 (PMMA and graphite) has the closest published kQ, the same electrode material and nearly the same cavity radius",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "NE 2505 Farmer",
+     "30006/30013"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "ne_2505a",
+   "name": "NE 2505/A Farmer (nylon wall)",
+   "manufacturer": "NE Technology",
+   "model": "2505/A",
+   "aliases": [
+    "NE 2505/A",
+    "2505A"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "nylon 66, 0.063 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "no Rev.1 chamber has a nylon wall; the PTW 30013 (PMMA and graphite) has the closest published kQ, the same electrode material and nearly the same cavity radius",
+    "difference_pct": 0.62,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "NE 2505/A",
+     "30006/30013"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "ne_2515",
+   "name": "NE 2515 (Tufnol wall) 0.2 cm3",
+   "manufacturer": "NE Technology",
+   "model": "2515",
+   "aliases": [
+    "NE2515"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.2,
+   "cavity_length_mm": 7.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "Tufnol, 0.074 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "no Rev.1 chamber has a Tufnol wall; the PTW 30013 (PMMA and graphite) has the closest published kQ, the same electrode material and nearly the same cavity radius; the cavity is shorter (7 and 23 mm)",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "#NE 2515",
+     "30006/30013"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "ne_2515_3",
+   "name": "NE 2515/3 0.2 cm3",
+   "manufacturer": "NE Technology",
+   "model": "2515/3",
+   "aliases": [
+    "NE 2515/3",
+    "NE2515/3"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.2,
+   "cavity_length_mm": 7.0,
+   "cavity_radius_mm": 3.2,
+   "wall": "graphite, 0.066 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ne_2571",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode and cavity radius; shorter cavity",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "NE 2515/3",
+     "NE 2571"
+    ]
+   },
+   "electron": {
+    "to": "ne_2571",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode and cavity radius; shorter cavity",
+    "difference_pct": 0.0,
+    "difference_source": "AAPM TG-51 (1999) Table III, for the NE 2577, which has the same wall, electrode and radius",
+    "evidence": [
+     "TG51",
+     "NE2577",
+     "NE2571"
+    ]
+   }
+  },
+  {
+   "id": "ne_2577",
+   "name": "NE 2577 0.2 cm3",
+   "manufacturer": "NE Technology",
+   "model": "2577",
+   "aliases": [
+    "NE2577"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.2,
+   "cavity_length_mm": 8.3,
+   "cavity_radius_mm": 3.2,
+   "wall": "graphite, 0.066 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ne_2571",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode and cavity radius; shorter cavity",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "NE 2577",
+     "NE 2571"
+    ]
+   },
+   "electron": {
+    "to": "ne_2571",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode and cavity radius; shorter cavity",
+    "difference_pct": 0.0,
+    "difference_source": "AAPM TG-51 (1999) Table III",
+    "evidence": [
+     "TG51",
+     "NE2577",
+     "NE2571"
+    ]
+   }
+  },
+  {
+   "id": "ne_2581",
+   "name": "NE 2581/2581A Robust Farmer",
+   "manufacturer": "NE Technology",
+   "model": "2581",
+   "aliases": [
+    "NE2581",
+    "2581A",
+    "NE 2581A"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.0,
+   "cavity_radius_mm": 3.2,
+   "wall": "A-150, 0.041 g/cm2",
+   "electrode": "A-150",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   },
+   "electron": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   }
+  },
+  {
+   "id": "capintec_pr05p",
+   "name": "Capintec PR-05P mini",
+   "manufacturer": "Capintec",
+   "model": "PR-05P",
+   "aliases": [
+    "PR05P"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.07,
+   "cavity_length_mm": 5.5,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552, 0.220 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "The AAPM TG-51 addendum (2014) notes that little has been published on its performance in reference dosimetry.",
+   "photon": {
+    "to": "exradin_a1sl",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode, the same cavity radius and a similar wall thickness",
+    "difference_pct": 0.21,
+    "difference_source": "TRS-398 (2000) Table 14, using the A1 for the A1SL",
+    "evidence": [
+     "T14",
+     "Capintec PR-05P mini",
+     "Exradin A1 mini"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "AAPM TG-51 Table III gives it an electron conversion factor 1.1% above the closest Rev.1 chamber, the Exradin A12."
+   }
+  },
+  {
+   "id": "capintec_pr05",
+   "name": "Capintec PR-05 mini",
+   "manufacturer": "Capintec",
+   "model": "PR-05",
+   "aliases": [
+    "PR05"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.14,
+   "cavity_length_mm": 11.5,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552, 0.220 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "The AAPM TG-51 addendum (2014) notes that little has been published on its performance in reference dosimetry.",
+   "photon": {
+    "to": "exradin_a1sl",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode, the same cavity radius and a similar wall thickness",
+    "difference_pct": 0.21,
+    "difference_source": "TRS-398 (2000) Table 14, using the A1 for the A1SL",
+    "evidence": [
+     "T14",
+     "Capintec PR-05 mini",
+     "Exradin A1 mini"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "AAPM TG-51 Table III gives it an electron conversion factor 1.1% above the closest Rev.1 chamber, the Exradin A12."
+   }
+  },
+  {
+   "id": "na_30_750",
+   "name": "Nuclear Associates 30-750",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-750",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.03,
+   "cavity_length_mm": 3.6,
+   "cavity_radius_mm": 2.0,
+   "wall": "C-552, 0.068 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": false,
+   "note": "Cavity volume below 0.05 cm3, outside the range of about 0.1-1 cm3 recommended in TRS-398 for reference dosimetry.",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "close",
+    "basis": "same C-552 wall of the same thickness and C-552 electrode; smaller cavity (2 and 3 mm radius)",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-750",
+     "CC13"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a12",
+    "grade": "approximate",
+    "basis": "same C-552 wall and electrode, but a smaller cavity radius (2 and 3.05 mm)",
+    "difference_pct": 0.76,
+    "difference_source": "TRS-398 (2000) Table 18, for the CC04, which has the same dimensions",
+    "evidence": [
+     "T18",
+     "CC04",
+     "Exradin A12"
+    ]
+   }
+  },
+  {
+   "id": "na_30_749",
+   "name": "Nuclear Associates 30-749",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-749",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.08,
+   "cavity_length_mm": 4.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.068 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode, wall thickness and cavity radius",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-749",
+     "CC13"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC13",
+    "evidence": [
+     "MR14",
+     "CC13",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "na_30_744",
+   "name": "Nuclear Associates 30-744",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-744",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.13,
+   "cavity_length_mm": 5.8,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.068 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc13",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode, wall thickness and cavity radius",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-744",
+     "CC13"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.43,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC13",
+    "evidence": [
+     "MR14",
+     "CC13",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "na_30_716",
+   "name": "Nuclear Associates 30-716",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-716",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.25,
+   "cavity_length_mm": 10.0,
+   "cavity_radius_mm": 3.0,
+   "wall": "C-552, 0.068 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_cc25",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode, wall thickness and cavity radius",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-716",
+     "CC25"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.32,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the CC25",
+    "evidence": [
+     "MR14",
+     "CC25",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "na_30_753",
+   "name": "Nuclear Associates 30-753 short Farmer",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-753",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.25,
+   "cavity_length_mm": 9.0,
+   "cavity_radius_mm": 3.1,
+   "wall": "C-552, 0.068 g/cm2",
+   "electrode": "C-552",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc23c",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode, wall thickness and cavity",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-753",
+     "FC23-C"
+    ]
+   },
+   "electron": {
+    "to": "exradin_a19",
+    "grade": "close",
+    "basis": "same C-552 wall and electrode and the same cavity radius",
+    "difference_pct": 0.36,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the FC23-C",
+    "evidence": [
+     "MR14",
+     "FC23-C",
+     "A19"
+    ]
+   }
+  },
+  {
+   "id": "na_30_751",
+   "name": "Nuclear Associates 30-751 Farmer",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-751",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.69,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.1,
+   "wall": "POM (Delrin), 0.056 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65p",
+    "grade": "close",
+    "basis": "same POM wall, aluminium electrode, wall thickness and cavity",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-751",
+     "FC65-P"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "close",
+    "basis": "same cavity radius, aluminium electrode and wall mass thickness; plastic walls of different type",
+    "difference_pct": 0.21,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701, for the FC65-P",
+    "evidence": [
+     "MR14",
+     "FC65-P",
+     "30013"
+    ]
+   }
+  },
+  {
+   "id": "na_30_752",
+   "name": "Nuclear Associates 30-752 Farmer",
+   "manufacturer": "Nuclear Associates",
+   "model": "30-752",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.69,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.1,
+   "wall": "graphite, 0.072 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65g",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode, wall thickness and cavity",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-752",
+     "FC65-G"
+    ]
+   },
+   "electron": {
+    "to": "iba_fc65g",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode, wall thickness and cavity",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "rosalina_far65gb",
+   "name": "Rosalina FAR 65-GB Farmer",
+   "manufacturer": "Rosalina Instruments",
+   "model": "FAR 65-GB",
+   "aliases": [
+    "FAR65-GB",
+    "FAR65GB",
+    "FAR 65 GB",
+    "FAR65"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.65,
+   "cavity_length_mm": 23.1,
+   "cavity_radius_mm": 3.1,
+   "wall": "graphite, 0.4 mm (0.073 g/cm2)",
+   "electrode": "aluminium",
+   "spec_source": "Patwe et al., J. Med. Phys. 49 (2024) 279, Table 1",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65g",
+    "grade": "close",
+    "basis": "same graphite wall (0.073 g/cm2), 1 mm aluminium electrode and cavity (6.2 mm diameter, 0.65 cm3)",
+    "difference_pct": null,
+    "difference_source": ""
+   },
+   "electron": {
+    "to": "iba_fc65g",
+    "grade": "close",
+    "basis": "same graphite wall (0.073 g/cm2), 1 mm aluminium electrode and cavity (6.2 mm diameter, 0.65 cm3)",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "snc_100700_0",
+   "name": "Sun Nuclear 100700-0 (100730) Farmer",
+   "manufacturer": "Sun Nuclear",
+   "model": "100700-0",
+   "aliases": [
+    "SNC 100700-0",
+    "100730",
+    "SNC 100730"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.4,
+   "cavity_radius_mm": 3.05,
+   "wall": "PMMA, 0.060 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30010",
+    "grade": "close",
+    "basis": "same PMMA wall, aluminium electrode, wall thickness and cavity radius",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "100700-0",
+     "30001/30010"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "same PMMA wall material, aluminium electrode and cavity radius and a similar wall thickness",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "snc_100700_1",
+   "name": "Sun Nuclear 100700-1 (100740) Farmer",
+   "manufacturer": "Sun Nuclear",
+   "model": "100700-1",
+   "aliases": [
+    "SNC 100700-1",
+    "100740",
+    "SNC 100740"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 24.4,
+   "cavity_radius_mm": 3.05,
+   "wall": "graphite, 0.085 g/cm2",
+   "electrode": "aluminium",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30012",
+    "grade": "close",
+    "basis": "same graphite wall, aluminium electrode, wall thickness and cavity radius",
+    "difference_pct": 0.1,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "100700-1",
+     "30004/30012"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30012",
+    "grade": "approximate",
+    "basis": "same graphite wall, aluminium electrode and cavity radius and a similar wall thickness",
+    "difference_pct": null,
+    "difference_source": ""
+   }
+  },
+  {
+   "id": "victoreen_30_351",
+   "name": "Victoreen 30-351 Farmer",
+   "manufacturer": "Victoreen",
+   "model": "30-351",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.6,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 3.1,
+   "wall": "PMMA, 0.060 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30010",
+    "grade": "approximate",
+    "basis": "same PMMA wall, wall thickness and cavity; its central electrode is not specified in TRS-398",
+    "difference_pct": 0.21,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-351",
+     "30001/30010"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "same PMMA wall, wall thickness and cavity; its central electrode is not specified in TRS-398",
+    "difference_pct": 0.56,
+    "difference_source": "TRS-398 (2000) Table 18",
+    "evidence": [
+     "T18",
+     "30-351",
+     "30006/30013"
+    ]
+   }
+  },
+  {
+   "id": "victoreen_30_348",
+   "name": "Victoreen 30-348 0.3 cm3",
+   "manufacturer": "Victoreen",
+   "model": "30-348",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.3,
+   "cavity_length_mm": 18.0,
+   "cavity_radius_mm": 2.5,
+   "wall": "PMMA, 0.060 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31013",
+    "grade": "approximate",
+    "basis": "same PMMA wall and nearly the same cavity (2.5 and 2.75 mm radius); its central electrode is not specified in TRS-398",
+    "difference_pct": 0.21,
+    "difference_source": "TRS-398 (2000) Table 14, using the 31003 for the identical 31013",
+    "evidence": [
+     "T14",
+     "30-348",
+     "PTW 31003"
+    ]
+   },
+   "electron": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "same PMMA wall, but a smaller cavity radius (2.5 and 3.05 mm); its central electrode is not specified in TRS-398",
+    "difference_pct": 0.56,
+    "difference_source": "TRS-398 (2000) Table 18",
+    "evidence": [
+     "T18",
+     "30-348",
+     "30006/30013"
+    ]
+   }
+  },
+  {
+   "id": "victoreen_30_349",
+   "name": "Victoreen 30-349 1.0 cm3",
+   "manufacturer": "Victoreen",
+   "model": "30-349",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 1.0,
+   "cavity_length_mm": 22.0,
+   "cavity_radius_mm": 4.0,
+   "wall": "PMMA, 0.060 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30010",
+    "grade": "approximate",
+    "basis": "same PMMA wall, but cavity diameter 8 mm, above the 7 mm recommended in TRS-398; its central electrode is not specified in TRS-398",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "30-349",
+     "30001/30010"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "TRS-398 (2000) Table 18 gives it up to 1.3% difference from the closest Rev.1 chamber, the PTW 30013."
+   }
+  },
+  {
+   "id": "victoreen_30_361",
+   "name": "Victoreen 30-361 0.4 cm3",
+   "manufacturer": "Victoreen",
+   "model": "30-361",
+   "aliases": [],
+   "type": "cylindrical",
+   "volume_cm3": 0.4,
+   "cavity_length_mm": 22.3,
+   "cavity_radius_mm": 2.4,
+   "wall": "PMMA, 0.144 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_31013",
+    "grade": "approximate",
+    "basis": "same PMMA wall and a similar cavity radius (2.4 and 2.75 mm), but a thicker wall; its central electrode is not specified in TRS-398",
+    "difference_pct": 0.2,
+    "difference_source": "TRS-398 (2000) Table 14, using the 31003 for the identical 31013",
+    "evidence": [
+     "T14",
+     "30-361",
+     "PTW 31003"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "Its PMMA wall is 2.5 times as thick as that of the PTW 30013, the closest Rev.1 chamber with electron data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "victoreen_550",
+   "name": "Victoreen Radocon III 550",
+   "manufacturer": "Victoreen",
+   "model": "Radocon III 550",
+   "aliases": [
+    "Radocon 550",
+    "Radocon III"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.3,
+   "cavity_length_mm": 4.3,
+   "cavity_radius_mm": 2.5,
+   "wall": "POM (Delrin), 0.529 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65p",
+    "grade": "approximate",
+    "basis": "same POM wall material, but a much thicker wall and a shorter cavity; its central electrode is not specified in TRS-398",
+    "difference_pct": 0.4,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "Radocon III",
+     "FC65-P"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "victoreen_555",
+   "name": "Victoreen Radocon II 555",
+   "manufacturer": "Victoreen",
+   "model": "Radocon II 555",
+   "aliases": [
+    "Radocon 555",
+    "Radocon II"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.1,
+   "cavity_length_mm": 23.0,
+   "cavity_radius_mm": 2.4,
+   "wall": "polystyrene, 0.117 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "ptw_30013",
+    "grade": "approximate",
+    "basis": "no Rev.1 chamber has a polystyrene wall; the PTW 30013 (PMMA and graphite) has the closest published kQ; its central electrode is not specified in TRS-398",
+    "difference_pct": 0.52,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "Radocon II 555",
+     "30006/30013"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "fzh_tk01",
+   "name": "FZH TK 01",
+   "manufacturer": "FZH",
+   "model": "TK 01",
+   "aliases": [
+    "TK01"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.4,
+   "cavity_length_mm": 12.0,
+   "cavity_radius_mm": 3.5,
+   "wall": "POM (Delrin), 0.071 g/cm2",
+   "electrode": "not specified",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": "iba_fc65p",
+    "grade": "approximate",
+    "basis": "same POM wall and a similar wall thickness and cavity radius (3.5 and 3.1 mm); its central electrode is not specified in TRS-398",
+    "difference_pct": 0.3,
+    "difference_source": "TRS-398 (2000) Table 14",
+    "evidence": [
+     "T14",
+     "FZH",
+     "FC65-P"
+    ]
+   },
+   "electron": {
+    "to": null,
+    "reason": "No Rev.1 chamber with this wall has electron-beam data, and there is no published comparison."
+   }
+  },
+  {
+   "id": "farwest_ic18",
+   "name": "Far West Technology IC-18",
+   "manufacturer": "Far West Technology",
+   "model": "IC-18",
+   "aliases": [
+    "IC18"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": 0.1,
+   "cavity_length_mm": 9.5,
+   "cavity_radius_mm": 2.3,
+   "wall": "A-150, 0.183 g/cm2",
+   "electrode": "A-150",
+   "spec_source": "TRS-398 (2000) Table 3",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   },
+   "electron": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   }
+  },
+  {
+   "id": "exradin_p11tw",
+   "name": "Exradin P11TW",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin P11TW",
+   "aliases": [
+    "P11TW"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": 0.92,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "Muir et al., Med. Phys. 39 (2012) 1618, Table II",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": "exradin_p11",
+    "grade": "approximate",
+    "basis": "same polystyrene-equivalent body, collector and wide guard, with a thin Kapton window and a 3 mm gap",
+    "difference_pct": 0.61,
+    "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+    "evidence": [
+     "PP14",
+     "P11TW",
+     "P11"
+    ]
+   }
+  },
+  {
+   "id": "nacp_01",
+   "name": "NACP-01",
+   "manufacturer": "Scanditronix",
+   "model": "NACP-01",
+   "aliases": [
+    "NACP01",
+    "NACP 01"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "TRS-398 (2000) Table 18",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": "iba_nacp02",
+    "grade": "approximate",
+    "basis": "earlier version of the NACP-02",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 18, which gives one row for both",
+    "evidence": [
+     "T18",
+     "NACP / Calcam",
+     "NACP / Calcam"
+    ]
+   }
+  },
+  {
+   "id": "calcam",
+   "name": "Calcam plane-parallel",
+   "manufacturer": "Calcam",
+   "model": "Calcam",
+   "aliases": [
+    "Calcam-1",
+    "Calcam-2"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "TRS-398 (2000) Table 18",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": "iba_nacp02",
+    "grade": "approximate",
+    "basis": "NACP-type design",
+    "difference_pct": 0.0,
+    "difference_source": "TRS-398 (2000) Table 18, which gives one row for both",
+    "evidence": [
+     "T18",
+     "NACP / Calcam",
+     "NACP / Calcam"
+    ]
+   }
+  },
+  {
+   "id": "attix_449",
+   "name": "Attix RMI 449",
+   "manufacturer": "Gammex RMI",
+   "model": "449",
+   "aliases": [
+    "Attix",
+    "RMI 449",
+    "RMI-449",
+    "Gammex 449"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "TRS-398 (2000) Table 18",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Rev.1 Table 21 has no chamber of comparable construction. Enter kQ,Q0 for this chamber, or use one that is listed."
+   }
+  },
+  {
+   "id": "capintec_ps033",
+   "name": "Capintec PS-033",
+   "manufacturer": "Capintec",
+   "model": "PS-033",
+   "aliases": [
+    "PS033"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "TRS-398 (2000) Table 19",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Its narrow guard gives it an energy dependence unlike any Rev.1 Table 21 chamber (TRS-398 (2000) Table 19). Enter kQ,Q0 for this chamber, or use one that is listed."
+   }
+  },
+  {
+   "id": "holt_mppk",
+   "name": "Holt (Memorial) plane-parallel",
+   "manufacturer": "Memorial",
+   "model": "Holt",
+   "aliases": [
+    "Memorial Holt"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "TRS-398 (2000) Table 18",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Rev.1 Table 21 has no chamber of comparable construction. Enter kQ,Q0 for this chamber, or use one that is listed."
+   }
+  },
+  {
+   "id": "exradin_a11tw",
+   "name": "Exradin A11TW",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A11TW",
+   "aliases": [
+    "A11TW"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": 0.93,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Thin-window chamber for low-energy X rays, not for megavoltage electron beams."
+   }
+  },
+  {
+   "id": "exradin_a20",
+   "name": "Exradin A20",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A20",
+   "aliases": [
+    "A20"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": 0.074,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Thin-window chamber for low-energy X rays, not for megavoltage electron beams."
+   }
+  },
+  {
+   "id": "exradin_t11",
+   "name": "Exradin T11",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin T11",
+   "aliases": [
+    "T11"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": 0.62,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "A-150 tissue-equivalent wall: no Rev.1 chamber has one, and the AAPM TG-51 addendum (2014) advises against A-150 chambers for reference dosimetry because the cavity volume changes with humidity and temperature."
+   }
+  },
+  {
+   "id": "exradin_a30",
+   "name": "Exradin A30",
+   "manufacturer": "Standard Imaging",
+   "model": "Exradin A30",
+   "aliases": [
+    "A30"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": 0.0077,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "Standard Imaging Exradin brochure and product pages",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Ultra-thin chamber (0.3 mm gap) for very high dose rates; no Rev.1 chamber is comparable."
+   }
+  },
+  {
+   "id": "ptw_34070",
+   "name": "PTW 34070 Bragg peak",
+   "manufacturer": "PTW",
+   "model": "34070",
+   "aliases": [],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "PTW product information",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Large-area chamber for Bragg-peak and dose-area measurements, not for reference dosimetry in a 10 cm x 10 cm electron field."
+   }
+  },
+  {
+   "id": "ptw_34073",
+   "name": "PTW 34073 Bragg peak",
+   "manufacturer": "PTW",
+   "model": "34073",
+   "aliases": [],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "PTW product information",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Large-area chamber for Bragg-peak and dose-area measurements, not for reference dosimetry in a 10 cm x 10 cm electron field."
+   }
+  },
+  {
+   "id": "ptw_34080",
+   "name": "PTW 34080 Bragg peak",
+   "manufacturer": "PTW",
+   "model": "34080",
+   "aliases": [],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "PTW product information",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Large-area chamber for Bragg-peak and dose-area measurements, not for reference dosimetry in a 10 cm x 10 cm electron field."
+   }
+  },
+  {
+   "id": "ptw_34089",
+   "name": "PTW 34089 Bragg peak",
+   "manufacturer": "PTW",
+   "model": "34089",
+   "aliases": [],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "PTW product information",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "Large-area chamber for Bragg-peak and dose-area measurements, not for reference dosimetry in a 10 cm x 10 cm electron field."
+   }
+  },
+  {
+   "id": "other_cylindrical",
+   "name": "Other cylindrical chamber (enter kQ)",
+   "manufacturer": "",
+   "model": "other cylindrical",
+   "aliases": [
+    "other",
+    "not listed",
+    "unlisted"
+   ],
+   "type": "cylindrical",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "",
+   "reference_class": true,
+   "note": "",
+   "photon": {
+    "to": null,
+    "reason": "This chamber is not in the library, so there is no Rev.1 value to use. Enter its kQ,Q0 from the calibration certificate or a published measurement, and write the model in the notes."
+   },
+   "electron": {
+    "to": null,
+    "reason": "This chamber is not in the library, so there is no Rev.1 value to use. Enter its kQ,Q0 from the calibration certificate or a published measurement, and write the model in the notes."
+   }
+  },
+  {
+   "id": "other_plane_parallel",
+   "name": "Other plane-parallel chamber (enter kQ)",
+   "manufacturer": "",
+   "model": "other plane-parallel",
+   "aliases": [
+    "other plane parallel"
+   ],
+   "type": "plane-parallel",
+   "volume_cm3": null,
+   "cavity_length_mm": null,
+   "cavity_radius_mm": null,
+   "wall": "",
+   "electrode": "",
+   "spec_source": "",
+   "reference_class": true,
+   "note": "",
+   "photon": null,
+   "electron": {
+    "to": null,
+    "reason": "This chamber is not in the library, so there is no Rev.1 value to use. Enter its kQ,Q0 from the calibration certificate or a published measurement, and write the model in the notes."
+   }
+  }
+ ],
+ "electron_matches": {
+  "ptw_30010": {
+   "to": "ptw_30013",
+   "grade": "close",
+   "basis": "same wall and electrode materials and cavity; the 30013 is the waterproof version",
+   "difference_pct": 0.43,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "30010",
+    "30013"
+   ],
+   "cavity_radius_mm": 3.05
+  },
+  "ptw_30011": {
+   "to": "ne_2571",
+   "grade": "close",
+   "basis": "graphite wall and similar cavity; the electrode is graphite instead of aluminium",
+   "difference_pct": 0.17,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "30011",
+    "NE2571"
+   ],
+   "cavity_radius_mm": 3.05
+  },
+  "ptw_31010": {
+   "to": "ptw_30013",
+   "grade": "close",
+   "basis": "same wall and electrode materials and a similar cavity radius (2.75 and 3.05 mm)",
+   "difference_pct": 0.11,
+   "difference_source": "TRS-398 (2000) Table 18, for the 31002 with the same cavity",
+   "evidence": [
+    "T18",
+    "31002/31003",
+    "30006/30013"
+   ],
+   "cavity_radius_mm": 2.75
+  },
+  "ptw_31013": {
+   "to": "ptw_30013",
+   "grade": "close",
+   "basis": "same wall and electrode materials and a similar cavity radius (2.75 and 3.05 mm)",
+   "difference_pct": 0.43,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "31013",
+    "30013"
+   ],
+   "cavity_radius_mm": 2.75
+  },
+  "ptw_31016": {
+   "to": null,
+   "reason": "Cavity radius far below that of the Rev.1 Table 20 chambers; TRS-398 (2000) Table 18 gives the 31014 PinPoint up to 2.0% more than the PTW 30013.",
+   "cavity_radius_mm": 1.45
+  },
+  "ptw_31021": {
+   "to": "ptw_30013",
+   "grade": "approximate",
+   "basis": "same wall and electrode materials, but a smaller cavity radius (2.4 and 3.05 mm)",
+   "difference_pct": null,
+   "difference_source": "",
+   "cavity_radius_mm": 2.4
+  },
+  "iba_fc65p": {
+   "to": "ptw_30013",
+   "grade": "close",
+   "basis": "same cavity radius, aluminium electrode and wall mass thickness; plastic walls of different type",
+   "difference_pct": 0.21,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "FC65-P",
+    "30013"
+   ],
+   "cavity_radius_mm": 3.1
+  },
+  "iba_fc23c": {
+   "to": "exradin_a19",
+   "grade": "close",
+   "basis": "same C-552 wall and electrode and the same cavity radius",
+   "difference_pct": 0.36,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "FC23-C",
+    "A19"
+   ],
+   "cavity_radius_mm": 3.1
+  },
+  "iba_cc25": {
+   "to": "exradin_a19",
+   "grade": "close",
+   "basis": "same C-552 wall and electrode and the same cavity radius",
+   "difference_pct": 0.32,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "CC25",
+    "A19"
+   ],
+   "cavity_radius_mm": 3.0
+  },
+  "iba_cc13": {
+   "to": "exradin_a19",
+   "grade": "close",
+   "basis": "same C-552 wall and electrode and the same cavity radius",
+   "difference_pct": 0.43,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "CC13",
+    "A19"
+   ],
+   "cavity_radius_mm": 3.0
+  },
+  "ne_2561": {
+   "to": "ne_2571",
+   "grade": "approximate",
+   "basis": "same graphite wall and aluminium electrode, but a wider cavity (3.7 and 3.2 mm radius)",
+   "difference_pct": 0.78,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "NE2611",
+    "NE2571"
+   ],
+   "cavity_radius_mm": 3.7
+  },
+  "capintec_pr06c": {
+   "to": "exradin_a12",
+   "grade": "close",
+   "basis": "same C-552 wall and electrode and nearly the same cavity",
+   "difference_pct": 0.12,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "PR06C",
+    "A12"
+   ],
+   "cavity_radius_mm": 3.2
+  },
+  "exradin_a1sl": {
+   "to": "exradin_a12",
+   "grade": "approximate",
+   "basis": "same C-552 wall and electrode, but a smaller cavity radius (2 and 3.05 mm)",
+   "difference_pct": 0.89,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "A1SL",
+    "A12"
+   ],
+   "cavity_radius_mm": 2.0
+  },
+  "exradin_a12s": {
+   "to": "exradin_a12",
+   "grade": "close",
+   "basis": "same C-552 wall and electrode and the same cavity radius; shorter cavity",
+   "difference_pct": 0.13,
+   "difference_source": "Muir and Rogers, Med. Phys. 41 (2014) 111701",
+   "evidence": [
+    "MR14",
+    "A12S",
+    "A12"
+   ],
+   "cavity_radius_mm": 3.05
+  },
+  "exradin_a18": {
+   "to": null,
+   "reason": "Its electron kQ differs by up to 1.05% from the closest Rev.1 Table 20 chamber of the same material, the Exradin A12 (Muir and Rogers, Med. Phys. 41 (2014) 111701).",
+   "cavity_radius_mm": 2.45
+  },
+  "exradin_a26": {
+   "to": null,
+   "reason": "Cavity too small for any cylindrical chamber of Rev.1 Table 20 to stand in for it in electron beams.",
+   "cavity_radius_mm": 1.65
+  },
+  "exradin_a28": {
+   "to": "exradin_a12",
+   "grade": "approximate",
+   "basis": "same C-552 wall and electrode materials and a similar cavity radius (2.9 and 3.05 mm), with a thicker wall",
+   "difference_pct": null,
+   "difference_source": "",
+   "cavity_radius_mm": 2.9
+  },
+  "snc_600c": {
+   "to": "ptw_30012",
+   "grade": "approximate",
+   "basis": "named as its closest match by Alissa et al. (2022), with the same 0.43 mm graphite wall, aluminium electrode and cavity radius; the SNC600c wall is resin-impregnated graphite, whose effect in electron beams is not published",
+   "difference_pct": null,
+   "difference_source": "",
+   "cavity_radius_mm": 3.05
+  },
+  "snc_125c": {
+   "to": null,
+   "reason": "Its graphite and PMMA wall lies between those of the PTW 30012 and 30013, whose Rev.1 electron values differ by about 0.9%, and its cavity radius is smaller (2.4 mm).",
+   "cavity_radius_mm": 2.375
+  }
+ }
+}
