@@ -47,7 +47,7 @@ version = { attr = "trs398.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-trs398 = ["data/*.json"]
+trs398 = ["data/*.json", "web/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

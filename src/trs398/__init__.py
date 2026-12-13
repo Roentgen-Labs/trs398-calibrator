@@ -8,7 +8,7 @@ corrections for influence quantities, the dose at z_ref and z_max, and printable
 Chambers that Rev.1 does not list use the values of the closest listed chamber, named on the worksheet.
 """
 
-__version__ = "1.3.0"
+__version__ = "1.4.0"
 
 from .beam_quality import kq_fit, kq_q0_from_intermediate, tpr2010_from_pdd10, tpr2010_from_pdd2010  # noqa: E402
 from .calibration import CalibrationResult, Finding, PhotonCalibration  # noqa: E402

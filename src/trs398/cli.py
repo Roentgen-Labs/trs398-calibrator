@@ -624,6 +624,16 @@ def cmd_example(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_lab(args: argparse.Namespace) -> int:
+    from .lab import open_lab, write_lab
+
+    if args.save:
+        print(f"wrote {write_lab(args.save)}", file=sys.stderr)
+    else:
+        print(f"opened {open_lab()} in the browser", file=sys.stderr)
+    return 0
+
+
 def cmd_gui(args: argparse.Namespace) -> int:
     from .gui import main as gui_main
 
@@ -745,6 +755,10 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--fff", action="store_true", help="FFF / SAD example")
     s.add_argument("--electron", action="store_true", help="electron-beam example")
     s.set_defaults(func=cmd_example)
+
+    s = sub.add_parser("lab", help="photon output lab: a training simulation of the measurement, in the browser")
+    s.add_argument("--save", metavar="FILE", help="save the lab as one HTML file instead of opening it")
+    s.set_defaults(func=cmd_lab)
 
     s = sub.add_parser("gui", help="open the desktop app (Tkinter)")
     s.add_argument("input", nargs="?", help="TOML/JSON input file to open")

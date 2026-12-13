@@ -19,6 +19,8 @@ a **PDF worksheet with every meter reading**, ready to sign, with your hospital'
   in an electron beam, or by cross-calibration.
 - **[122 chamber models](docs/CHAMBERS.md)**: a chamber that Rev.1 does not list uses the Rev.1 values of the closest listed
   chamber, and the worksheet says which one and why.
+- **[Photon output lab](#photon-output-lab-training)**: a training simulation of the whole measurement, from setting up
+  the water phantom to worksheet 6.9, that tells you what influenced your result.
 
 It runs as a **desktop app**, a **command-line tool** (guided wizard or input file), a **Streamlit web app**
 and a **Python library**. The core, the desktop app and the PDF writer use only the Python standard library.
@@ -168,16 +170,41 @@ $ trs398 pdd-ssd 66.8 100 110 10 1.5     # Mayneord F-factor
 $ trs398 app
 ```
 
-The app has four tabs:
+The app has five tabs:
 
 - **Worksheet:** photon or electron beam, live results, findings, and downloads: the PDF worksheet, HTML/JSON reports and the inputs.
   A logo uploaded in the sidebar goes on the PDF and HTML worksheets for that browser session.
 - **kQ explorer:** plots the Rev.1 photon curves against the 2000 values, and the electron curves.
 - **Tools:** single-factor calculators, R<sub>50</sub> and cross-calibration.
 - **What changed in Rev.1:** a summary of the changes.
+- **Output lab (training):** the [photon output lab](#photon-output-lab-training), in the page.
 
 You can load a TOML/JSON input file into it. To deploy on Streamlit Community Cloud, use `streamlit_app.py`
 as the entry point.
+
+### Photon output lab (training)
+
+```console
+$ trs398 lab                      # opens it in your browser; or: trs398 lab --save output_lab.html
+```
+
+Also **Output lab…** in the desktop app and the **Output lab (training)** tab of the web app. It is one HTML page that
+works offline.
+
+A simulated treatment vault with a water phantom, a linac console and an electrometer. You choose and mount the chamber,
+set the field, the SSD and the depth, warm up the electrometer, search the vault, check leakage, pre-irradiate, and take
+readings at both polarities and at a reduced voltage. Then you fill in worksheet 6.9. **Evaluate my measurement** compares
+your result with the simulated machine: it splits the error into the measurement chain, the set-up and the depth-dose
+conversion, compares each correction factor with the one in effect during your readings, and points out the mistakes it
+finds (wrong depth or SSD, room instead of water temperature, no pre-irradiation, a chamber that is not waterproof, an
+expired certificate and others).
+
+- It uses the calculator's data: the chamber cavities, the Rev.1 k<sub>Q</sub> fit and the Table 10 coefficients come
+  from this library when the lab is opened by trs398.
+- **Download inputs** in the worksheet gives a trs398 input file with your readings. Open it in the desktop app, load it in
+  the web app, or run `trs398 calibrate -i lab.toml --pdf worksheet.pdf` for the full calculation, the findings, the
+  uncertainty and the PDF worksheet. The calculator gives the same dose as the lab's worksheet.
+- The machine, the chambers' certificates and the readings are simulated: the lab is for training, not for clinical data.
 
 ### Python API
 
@@ -322,7 +349,7 @@ plane-parallel chambers need an electron-beam or cross-calibration: the ⁶⁰Co
 
 ## Validation
 
-`pytest` runs 796 tests. The main one is a **grid of working conditions**, each compared with a second calculation
+`pytest` runs 804 tests. The main one is a **grid of working conditions**, each compared with a second calculation
 that does not use the program's own calculation code (`tests/test_conditions.py`):
 
 | | Photons | Electrons |
@@ -355,6 +382,8 @@ publication: see [docs/DATA_SOURCES.md](docs/DATA_SOURCES.md) for how the data w
   grade; every chamber in the library runs through a photon and an electron worksheet and the PDF.
 - The matching rule, applied to the reference-class Rev.1 chambers themselves, gives photon k<sub>Q</sub> within 0.4 % of each other.
 - The CLI, the wizard, the desktop app, the reports and the PDF structure are tested.
+- The output lab's data are checked against the library, its script is run with Node, and the input file it exports
+  loads in the calculator and gives the same dose as working the worksheet by hand.
 
 ### Verified against a clinical worksheet
 
@@ -388,7 +417,8 @@ The scope is high-energy photon beams (Chapter 6) and high-energy electron beams
 This project is a ground-up rewrite of an early learning script. That script walked through the TRS-398
 (2000) 6 MV worksheet with `input()` prompts and looked chambers up in a hand-typed Table 14. The idea is the
 same: from the readings, through every correction, to cGy/MU at z<sub>max</sub>. The data are now Rev.1, and
-the rewrite adds validation, tests, PDF reports, a desktop app and a web interface.
+the rewrite adds validation, tests, PDF reports, a desktop app and a web interface. The photon output lab grew out of
+the same project.
 
 ## License
 

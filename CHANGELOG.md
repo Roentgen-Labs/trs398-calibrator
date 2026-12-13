@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0 — 2026-12-13
+
+**New: the photon output lab**, a training simulation of a TRS-398 photon output calibration
+
+- A simulated vault, linac console and electrometer: set up the water phantom and chamber, measure, fill in worksheet 6.9,
+  and see how far your result is from the simulated machine and why.
+- Open it with `trs398 lab`, **Output lab…** in the desktop app, or the **Output lab (training)** tab of the web app.
+  `trs398 lab --save` writes it as one HTML file that works offline.
+- The lab now takes the chamber data, the Rev.1 k<sub>Q</sub> fit and the Table 10 coefficients from the library, so it and
+  the calculator always agree. Cavity lengths of the IBA FC65-G, NE 2571 and PTW 31013 now match the library.
+- **Download inputs** exports the worksheet as a trs398 input file (readings, polarity, recombination, T and P, depth
+  dose) for the full calculation and the PDF. **Download logbook** saves every reading as CSV.
+- k<sub>s</sub>: Table 10 is used only for the voltage ratios it lists; other ratios use Eq. (14), as in the calculator
+  (the lab used to interpolate the coefficients).
+- The PTW 31021 is shown as not reference class, and the evaluation says so when it is used.
+
 ## 1.3.0 — 2026-12-11
 
 **New: a library of 122 chamber models** (was 35), in the desktop app, the web app, the command line and the Python library

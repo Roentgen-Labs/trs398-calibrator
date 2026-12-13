@@ -117,7 +117,8 @@ with st.sidebar:
         "and an independent calculation before clinical use."
     )
 
-tab_ws, tab_kq, tab_tools, tab_about = st.tabs(["Worksheet", "kQ explorer", "Tools", "What changed in Rev.1"])
+tab_ws, tab_kq, tab_tools, tab_about, tab_lab = st.tabs(["Worksheet", "kQ explorer", "Tools", "What changed in Rev.1",
+                                                          "Output lab (training)"])
 
 # ------------------------------------------------------------------------------------------
 with tab_ws:
@@ -585,3 +586,23 @@ For the 13 chamber types listed in both editions, the Rev.1 kQ values change Dw 
 {e_rows}
 """
     )
+
+# ------------------------------------------------------------------------------------------
+with tab_lab:
+    from trs398.lab import lab_html
+
+    st.markdown(
+        "**Photon output lab**: a training simulation of a TRS-398 photon output calibration. Set up the water phantom and "
+        "chamber in the vault, measure at the console, fill in worksheet 6.9 and see what influenced your result. "
+        "It uses the same chamber data, k<sub>Q</sub> fit and Table 10 as the calculator. In the worksheet, "
+        "**Download inputs** gives a file to load in the sidebar for the full calculation and PDF.",
+        unsafe_allow_html=True,
+    )
+    lab_page = lab_html()
+    st.download_button("Download the lab (one HTML file, works offline)", lab_page, "trs398_output_lab.html", "text/html")
+    if hasattr(st, "iframe"):  # newer Streamlit; the page is this package's own file, never user input
+        st.iframe(lab_page, height=1500)
+    else:
+        from streamlit.components.v1 import html as html_component
+
+        html_component(lab_page, height=1500, scrolling=True)

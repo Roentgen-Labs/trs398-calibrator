@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Photon output calibration lab — IAEA TRS-398 Rev. 1</title>
+<!-- Part of trs398 (https://github.com/Roentgen-Labs/trs398-calibrator). Open it with `trs398 lab`, from the desktop app
+     or from the web app: they fill in the data block below from the library, so the chamber data, the kQ fit and
+     Table 10 are the ones the calculator uses. Opened on its own, the page uses the values written in the script. -->
+<style>
+:root{
+ --concrete:#C5CAC8; --concrete-dk:#9AA19F; --concrete-lt:#DDE1DF;
+ --slate:#1E2B33; --slate-2:#2B3A44; --slate-3:#3A4C58;
+ --ink:#15202A; --muted:#5B6770;
+ --laser:#22D673; --amber:#FFB020; --alarm:#E0442E; --ok:#2E9E5B;
+ --water:#8EC3DC; --water-dk:#5E9DBB;
+ --iaea:#1D5FA8; --paper:#FFFFFF;
+ --lcd:#B9C7A0; --lcd-ink:#1C2616;
+ --ui:-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --doc:"Times New Roman",Times,Georgia,serif;
+ --seg:"Consolas","SF Mono","Menlo",ui-monospace,monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font-family:var(--ui);font-size:14px;line-height:1.4;color:var(--ink);background:var(--concrete-lt)}
+button{font:inherit;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--iaea);outline-offset:2px}
+input,select{font:inherit}
+.hidden{display:none!important}
+
+/* top bar */
+#top{display:flex;align-items:center;gap:12px;padding:7px 14px;background:var(--slate);color:#E6ECEF;flex-wrap:wrap}
+#top h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
+#top .grow{flex:1}
+.clock{font-family:var(--seg);font-size:18px;color:#fff;min-width:88px}
+.where{font-size:13px;color:#AFC0C9}
+.lamp{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:#C9D4DA}
+.lamp i{width:11px;height:11px;border-radius:50%;background:#56636B;box-shadow:inset 0 0 0 1px #0006}
+.lamp.on-ok i{background:var(--laser);box-shadow:0 0 6px var(--laser)}
+.lamp.on-warn i{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+.lamp.on-bad i{background:var(--alarm);box-shadow:0 0 6px var(--alarm)}
+.tbtn{background:var(--slate-2);color:#E6ECEF;border:1px solid var(--slate-3);border-radius:4px;padding:4px 8px;font-size:12.5px}
+.tbtn:hover{background:var(--slate-3)}
+.tbtn[aria-pressed=true]{background:#E6ECEF;color:var(--slate)}
+.tgroup{display:flex;gap:4px;align-items:center}
+.tgroup label{font-size:12px;color:#AFC0C9;margin-right:2px}
+
+/* layout */
+#app{display:grid;grid-template-columns:minmax(0,1fr) 300px;min-height:100vh}
+#guide{background:#EEF1F0;border-left:1px solid var(--concrete-dk);padding:14px 14px 40px;overflow:auto;max-height:100vh;position:sticky;top:0;align-self:start}
+#guide h2{font-size:14px;margin:0 0 4px}
+#guide p.sub{margin:0 0 10px;color:var(--muted);font-size:12px}
+#steps{list-style:none;margin:0;padding:0;counter-reset:s}
+#steps li{counter-increment:s;display:grid;grid-template-columns:24px 1fr;gap:6px;padding:6px 0;border-bottom:1px solid #D6DBD9;font-size:12.5px}
+#steps li::before{content:counter(s);width:20px;height:20px;border-radius:50%;border:1.5px solid var(--concrete-dk);display:grid;place-items:center;font-size:11px;color:var(--muted)}
+#steps li.done::before{content:"✓";background:var(--ok);border-color:var(--ok);color:#fff}
+#steps li small{display:block;color:var(--muted);font-size:11px}
+#msgs{margin-top:14px;font-size:12px}
+#msgs div{padding:6px 8px;border-left:3px solid var(--concrete-dk);background:#fff;margin-bottom:6px}
+#msgs div.warn{border-color:var(--amber)} #msgs div.bad{border-color:var(--alarm)} #msgs div.good{border-color:var(--ok)}
+
+/* scenes */
+.scene{padding:14px 16px 40px}
+.scene-title{display:flex;align-items:baseline;gap:12px;margin:0 0 10px}
+.scene-title h2{margin:0;font-size:20px;font-weight:600}
+.scene-title span{color:var(--muted);font-size:13px}
+
+#vault{background:linear-gradient(#C9CECC,#BEC4C1)}
+.vault-grid{display:grid;grid-template-columns:minmax(300px,440px) minmax(0,1fr);gap:14px;align-items:start}
+.bay{background:#AEB5B2;border:1px solid var(--concrete-dk);border-radius:2px;padding:6px;position:relative}
+.bay svg{display:block;width:100%;height:auto}
+.bay .cap{font-size:11px;color:#3F4A50;margin:2px 2px 4px}
+.panels{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.panel{background:#F4F6F5;border:1px solid var(--concrete-dk);border-radius:3px;padding:10px 12px}
+.panel h3{margin:0 0 8px;font-size:14px;font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.panel h3 em{font-style:normal;font-weight:400;font-size:11px;color:var(--muted)}
+.row{display:flex;align-items:center;gap:6px;margin:4px 0;flex-wrap:wrap}
+.row>label{min-width:84px;font-size:12.5px;color:#34414A}
+.btn{background:#fff;border:1px solid #8E9894;border-radius:3px;padding:4px 9px;color:var(--ink)}
+.btn:hover{background:#E9EEEC}
+.btn.primary{background:var(--slate);color:#fff;border-color:var(--slate)}
+.btn.primary:hover{background:var(--slate-3)}
+.btn.warn{background:var(--amber);border-color:#C98500;color:#1b1400;font-weight:600}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.sm{padding:2px 7px;font-size:12px}
+.readout{font-family:var(--seg);background:#1F2A23;color:#9FF0B5;padding:2px 8px;border-radius:2px;min-width:78px;text-align:right;display:inline-block}
+.num{width:78px;padding:3px 5px;border:1px solid #8E9894;border-radius:3px}
+.note{font-size:11.5px;color:var(--muted);margin:6px 0 0}
+.chamber-list{display:grid;gap:6px;max-height:238px;overflow:auto}
+.chcard{display:grid;grid-template-columns:1fr auto;gap:2px 8px;background:#fff;border:1px solid #C2C9C6;border-radius:3px;padding:6px 8px;text-align:left}
+.chcard b{font-size:13px}
+.chcard span{font-size:11.5px;color:var(--muted)}
+.chcard.sel{border-color:var(--iaea);box-shadow:inset 3px 0 0 var(--iaea)}
+.tag{font-size:10.5px;padding:1px 6px;border-radius:9px;background:#E3E8E6;color:#34414A;align-self:start}
+.tag.no{background:#FBE3C0;color:#6B4200}
+.zoomwrap{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.zoomwrap figure{margin:0;background:#0F171C;border-radius:2px;padding:4px}
+.zoomwrap figcaption{color:#AFC0C9;font-size:11px;padding:2px 2px 4px}
+.zoomwrap svg{width:100%;height:auto;display:block}
+.exitbox{background:#2B3A44;color:#E6ECEF;border-color:#2B3A44}
+.exitbox h3{color:#fff}
+.lmo{width:64px;height:64px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FFE08A,#F2A900 60%,#A56F00);border:4px solid #3A2A00;font-weight:700;font-size:11px;color:#2B1C00;line-height:1.05}
+.lmo:active{transform:scale(.97)}
+.countdown{font-family:var(--seg);font-size:22px;color:var(--amber)}
+
+/* control room */
+#control{background:#D3D8D6}
+.ctl-grid{display:grid;grid-template-columns:minmax(0,1.05fr) minmax(0,1fr);gap:14px;align-items:start}
+.console{background:var(--slate);color:#E6ECEF;border-radius:6px;padding:12px 14px;border:1px solid #0E161B}
+.console h3{margin:0 0 8px;font-size:14px;color:#fff;display:flex;justify-content:space-between}
+.console h3 em{font-style:normal;font-size:11px;color:#9FB1BB;font-weight:400}
+.console label{color:#AFC0C9;font-size:12px;min-width:86px}
+.console .num,.console select{background:#0F171C;color:#E6ECEF;border:1px solid var(--slate-3)}
+.cbtn{border:none;border-radius:4px;padding:8px 12px;font-weight:600;background:var(--slate-3);color:#E6ECEF}
+.cbtn:hover{filter:brightness(1.12)}
+.cbtn:disabled{opacity:.4;cursor:not-allowed;filter:none}
+.cbtn.go{background:#1E7F4B}
+.cbtn.beam{background:var(--amber);color:#231600}
+.cbtn.stop{background:var(--alarm);color:#fff}
+.estop{width:56px;height:56px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#FF7A66,#C4250F 65%);border:5px solid #F2C200;color:#fff;font-size:10px;font-weight:700}
+.mudisp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}
+.mudisp div{background:#0B1216;border:1px solid #33444F;border-radius:3px;padding:6px 8px}
+.mudisp small{display:block;color:#8DA0AA;font-size:11px}
+.mudisp b{font-family:var(--seg);font-size:22px;color:#7FE3FF;font-weight:400}
+.ilist{font-size:12px;margin:6px 0 0;padding:0;list-style:none;display:flex;flex-wrap:wrap;gap:4px 10px}
+.ilist li{color:#FF9A8A}.ilist li.ok{color:#7ADFA3}
+.status-line{font-family:var(--seg);font-size:13px;background:#0B1216;border-radius:3px;padding:6px 8px;color:#DCE6EA;min-height:30px}
+.beamon .status-line{color:var(--amber)}
+/* electrometer */
+.elec{background:linear-gradient(#DFE3DE,#C3C8C2);border:1px solid #6F776F;border-radius:6px;padding:12px;box-shadow:inset 0 1px 0 #fff}
+.elec h3{margin:0 0 8px;font-size:14px;display:flex;justify-content:space-between}
+.elec h3 em{font-style:normal;font-size:11px;color:var(--muted);font-weight:400}
+.lcd{background:var(--lcd);color:var(--lcd-ink);border-radius:3px;padding:8px 12px;font-family:var(--seg);box-shadow:inset 0 2px 6px #0004;min-height:92px;position:relative}
+.lcd .big{font-size:36px;text-align:right;letter-spacing:.02em;line-height:1.1}
+.lcd .unit{font-size:16px;margin-left:6px}
+.lcd .meta{display:flex;justify-content:space-between;font-size:12px;opacity:.85}
+.lcd.off{background:#56604F;color:transparent}
+.ekeys{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:10px}
+.ekey{background:#2B3A44;color:#F2F5F4;border:1px solid #16212A;border-radius:4px;padding:8px 4px;font-size:12.5px;font-weight:600;box-shadow:0 2px 0 #16212A;letter-spacing:.01em}
+.ekey:hover{background:#3A4C58}
+.ekey:active{transform:translateY(1px);box-shadow:0 1px 0 #16212A}
+.ekey.on{background:var(--amber);color:#231600;border-color:#9A6A00;box-shadow:0 2px 0 #9A6A00}
+select.ekey{appearance:none;text-align:center;text-align-last:center}
+.instruments{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.inst{background:#fff;border:1px solid #9AA19F;border-radius:4px;padding:6px 8px}
+.inst small{display:block;color:var(--muted);font-size:11px}
+.inst b{font-family:var(--seg);font-size:20px;font-weight:400}
+.cctv{background:#0B0F12;border-radius:4px;padding:6px;border:6px solid #2F3438}
+.cctv svg{width:100%;height:300px;display:block;filter:grayscale(.55) contrast(1.05)}
+.cctv small{color:#9FB1BB;font-size:11px}
+table.log{width:100%;border-collapse:collapse;font-size:12px;background:#fff}
+table.log th,table.log td{border-bottom:1px solid #D7DCDA;padding:3px 5px;text-align:right;white-space:nowrap}
+table.log th{background:#E9EDEB;font-weight:600;position:sticky;top:0}
+table.log td:first-child,table.log th:first-child{text-align:left}
+.logwrap{max-height:260px;overflow:auto;border:1px solid #9AA19F}
+
+/* documents overlay */
+#overlay{position:fixed;inset:0;background:#0E161Bcc;z-index:50;display:flex;justify-content:center;align-items:flex-start;padding:30px 12px;overflow:auto}
+.doc{background:var(--paper);max-width:860px;width:100%;border-radius:2px;padding:26px 34px 34px;font-family:var(--doc);font-size:15px;line-height:1.5;color:#111;box-shadow:0 20px 60px #0008;position:relative}
+.doc h2{font-size:21px;margin:0 0 4px;font-weight:normal;color:var(--iaea)}
+.doc h3{font-size:16px;margin:20px 0 6px;border-bottom:1px solid #C8D3E0;padding-bottom:2px}
+.doc .close{position:absolute;top:10px;right:12px;font-family:var(--ui)}
+.doc table{border-collapse:collapse;width:100%;font-size:14px}
+.doc td,.doc th{padding:3px 6px;border-bottom:1px solid #E3E8EE;text-align:left;vertical-align:top}
+.doc input.w,.doc select.w{font-family:var(--doc);font-size:14px;border:none;border-bottom:1px solid #444;background:#F5F8FC;padding:1px 4px;width:110px}
+.doc input.w.wide{width:220px}
+.doc .calc{font-family:var(--seg);font-size:13px;background:#F1F5FA;padding:1px 6px;border-radius:2px}
+.doc .eq{margin:6px 0 6px 24px;font-style:italic}
+.doc details summary{cursor:pointer;color:var(--iaea)}
+.doc .pick{font-family:var(--ui);font-size:12px;display:flex;flex-wrap:wrap;gap:4px 10px;margin:4px 0 4px 24px}
+.doc .pick label{white-space:nowrap}
+.doc .res{font-size:18px;color:var(--iaea)}
+.doc .flag{font-family:var(--ui);font-size:13px;padding:6px 10px;margin:4px 0;border-left:4px solid var(--amber);background:#FFF7E6}
+.doc .flag.bad{border-color:var(--alarm);background:#FDECE9}
+.doc .flag.good{border-color:var(--ok);background:#EAF6EF}
+.doc .ui{font-family:var(--ui);font-size:13px}
+.doc textarea.export{width:100%;height:230px;font-family:var(--seg);font-size:12px;border:1px solid #C8D3E0;background:#F7F9FC;padding:6px}
+.doc code{font-family:var(--seg);font-size:13px;background:#F1F5FA;padding:0 4px}
+
+@media (max-width:1100px){#app{grid-template-columns:1fr}#guide{position:static;max-height:none;border-left:none;border-top:1px solid var(--concrete-dk)}.ctl-grid,.vault-grid{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header id="top">
+ <h1>TRS-398 photon output lab</h1>
+ <span class="clock" id="clock">08:00:00</span>
+ <span class="where" id="where">In the treatment vault</span>
+ <span class="where" id="libver" title="Chamber data, kQ fit and Table 10 come from this version of the trs398 library"></span>
+ <span class="lamp" id="lampDoor"><i></i>Vault door</span>
+ <span class="lamp" id="lampSearch"><i></i>Search</span>
+ <span class="lamp" id="lampBeam"><i></i>Radiation</span>
+ <span class="grow"></span>
+ <span class="tgroup"><label>Time</label>
+  <button class="tbtn" data-speed="1" aria-pressed="true">×1</button>
+  <button class="tbtn" data-speed="4" aria-pressed="false">×4</button>
+  <button class="tbtn" data-speed="10" aria-pressed="false">×10</button>
+  <button class="tbtn" id="wait1">+1 min</button>
+  <button class="tbtn" id="wait5">+5 min</button>
+  <button class="tbtn" id="wait15">+15 min</button>
+ </span>
+ <span class="tgroup"><label>Documents</label>
+  <button class="tbtn" data-doc="cert">Certificate</button>
+  <button class="tbtn" data-doc="book">Beam data</button>
+  <button class="tbtn" data-doc="ws">Worksheet 6.9</button>
+ </span>
+</header>
+
+<div id="app">
+<main>
+<!-- ================= VAULT ================= -->
+<section id="vault" class="scene">
+ <div class="scene-title"><h2>Treatment vault</h2><span>Viewed from the foot of the couch, looking towards the gantry</span></div>
+ <div class="vault-grid">
+  <div>
+   <div class="bay"><div class="cap">Room elevation (transverse plane). Green lines are the wall and ceiling lasers through the isocentre.</div>
+    <svg id="roomSvg" viewBox="0 0 400 560" role="img" aria-label="Linac, couch and water phantom elevation"></svg>
+   </div>
+   <div class="zoomwrap" style="margin-top:10px">
+    <figure><figcaption>Chamber at the water surface (side, 20 px per mm)</figcaption><svg id="zSurf" viewBox="0 0 300 200"></svg></figure>
+    <figure><figcaption>Crosshair on the chamber (beam's eye view, 5 px per mm)</figcaption><svg id="zBev" viewBox="0 0 300 200"></svg></figure>
+   </div>
+  </div>
+  <div class="panels">
+   <div class="panel">
+    <h3>Chamber case <em>cylindrical chambers with Rev.1 data</em></h3>
+    <div class="chamber-list" id="chamberList"></div>
+    <div class="row" style="margin-top:8px">
+     <button class="btn" id="btnMount">Mount in phantom holder</button>
+     <button class="btn" id="btnUnmount">Return to case</button>
+    </div>
+    <div class="row">
+     <button class="btn" id="btnSleeve">Fit 1.0 mm PMMA sleeve</button>
+     <button class="btn" id="btnCable">Connect triax cable</button>
+    </div>
+    <p class="note" id="chamberNote">No chamber in the holder.</p>
+   </div>
+
+   <div class="panel">
+    <h3>Hand pendant <em>machine geometry</em></h3>
+    <div class="row"><label>Gantry (°)</label><input class="num" id="inGantry" type="number" step="0.1" min="-180" max="180" value="0"></div>
+    <div class="row"><label>Collimator (°)</label><input class="num" id="inColl" type="number" step="0.1" min="-165" max="165" value="0"></div>
+    <div class="row"><label>Field X (cm)</label><input class="num" id="inJawX" type="number" step="0.1" min="1" max="40" value="15"><label style="min-width:auto">Y (cm)</label><input class="num" id="inJawY" type="number" step="0.1" min="1" max="40" value="15"></div>
+    <div class="row"><label>Couch vertical</label><span class="readout" id="roCouch">0.0</span>
+     <button class="btn sm" data-couch="-1">−1 cm</button><button class="btn sm" data-couch="-0.1">−1 mm</button><button class="btn sm" data-couch="0.1">+1 mm</button><button class="btn sm" data-couch="1">+1 cm</button></div>
+    <div class="row"><label>Light field</label><button class="btn" id="btnLight" aria-pressed="false">Turn on</button><span class="note" style="margin:0">ODI:</span><span class="readout" id="roODI">—</span></div>
+    <p class="note">Field size on the collimator display is defined at the isocentre (100 cm). The optical distance indicator (ODI) projects onto the water surface only when the light field is on.</p>
+   </div>
+
+   <div class="panel">
+    <h3>Phantom scanning stage <em>0.1 mm resolution</em></h3>
+    <div class="row"><label>X crossline</label><span class="readout" id="roX">0.0</span><span>mm</span>
+     <button class="btn sm" data-ax="x" data-d="-1">−1</button><button class="btn sm" data-ax="x" data-d="-0.1">−0.1</button><button class="btn sm" data-ax="x" data-d="0.1">+0.1</button><button class="btn sm" data-ax="x" data-d="1">+1</button></div>
+    <div class="row"><label>Y inline</label><span class="readout" id="roY">0.0</span><span>mm</span>
+     <button class="btn sm" data-ax="y" data-d="-1">−1</button><button class="btn sm" data-ax="y" data-d="-0.1">−0.1</button><button class="btn sm" data-ax="y" data-d="0.1">+0.1</button><button class="btn sm" data-ax="y" data-d="1">+1</button></div>
+    <div class="row"><label>Z depth</label><span class="readout" id="roZ">0.0</span><span>mm</span></div>
+    <div class="row" style="margin-left:98px">
+     <button class="btn sm" data-ax="z" data-d="-10">Up 10</button><button class="btn sm" data-ax="z" data-d="-1">Up 1</button><button class="btn sm" data-ax="z" data-d="-0.1">Up 0.1</button>
+     <button class="btn sm" data-ax="z" data-d="0.1">Down 0.1</button><button class="btn sm" data-ax="z" data-d="1">Down 1</button><button class="btn sm" data-ax="z" data-d="10">Down 10</button></div>
+    <div class="row"><label>Go to depth</label><input class="num" id="inGoZ" type="number" step="0.1" value="100.0"><button class="btn sm" id="btnGoZ">Move</button></div>
+    <div class="row"><button class="btn" id="btnZero">Set origin at current position</button></div>
+    <p class="note">Depth reads positive downwards from the origin you set. Set the origin with the chamber's reference point (centre of the cavity) on the water surface and on the crosshair.</p>
+   </div>
+
+   <div class="panel">
+    <h3>Water phantom <em>filled at 05:40 this morning</em></h3>
+    <div class="row"><label>Water level</label><span>40.0 cm above the tank floor; tank 48 × 48 cm</span></div>
+    <div class="row"><label>Thermometer</label><button class="btn" id="btnThermo">Place probe in water</button></div>
+    <p class="note">The probe is cabled to the display at the console. The chamber cavity takes a few minutes to reach the water temperature after it is immersed.</p>
+   </div>
+
+   <div class="panel exitbox">
+    <h3>Leave the vault</h3>
+    <div class="row" style="gap:14px">
+     <button class="lmo" id="btnLMO" title="Last-person-out search button">LAST<br>PERSON<br>OUT</button>
+     <div>
+      <div class="countdown" id="lmoCount">—</div>
+      <div style="font-size:12px;color:#AFC0C9">Press, then walk out and close the door before the timer ends.</div>
+     </div>
+    </div>
+    <div class="row"><button class="btn primary" id="btnExit" style="background:#E6ECEF;color:#1E2B33">Walk out through the maze</button></div>
+   </div>
+  </div>
+ </div>
+</section>
+
+<!-- ================= CONTROL ================= -->
+<section id="control" class="scene hidden">
+ <div class="scene-title"><h2>Control area</h2><span>Linac console, electrometer and instruments</span></div>
+ <div class="ctl-grid">
+  <div style="display:grid;gap:12px">
+   <div class="console" id="console">
+    <h3>Treatment console <em>service mode, physics user</em></h3>
+    <div class="row"><label>Key switch</label><button class="cbtn" id="btnKey" aria-pressed="false">Off</button>
+      <span class="grow"></span><button class="estop" id="btnEstop" title="Emergency stop">STOP</button></div>
+    <div class="row"><label>Energy</label><select id="selEnergy"></select>
+     <label style="min-width:auto;margin-left:10px">Dose rate</label><select id="selDR"></select><span style="font-size:12px;color:#AFC0C9">MU/min</span></div>
+    <div class="row"><label>MU</label><input class="num" id="inMU" type="number" min="1" max="9999" step="1" value="100"></div>
+    <div class="row"><label>Geometry</label><span id="geomLine" style="font-family:var(--seg);font-size:12px;color:#DCE6EA"></span></div>
+    <div class="mudisp">
+     <div><small>MU 1</small><b id="mu1">0.0</b></div>
+     <div><small>MU 2</small><b id="mu2">0.0</b></div>
+     <div><small>Beam time</small><b id="btime">0.00</b></div>
+    </div>
+    <div class="row">
+     <button class="cbtn go" id="btnPrepare">Prepare</button>
+     <button class="cbtn beam" id="btnBeamOn" disabled>Beam on</button>
+     <button class="cbtn stop" id="btnBeamOff">Beam off</button>
+     <button class="cbtn" id="btnResetMU">Reset MU counters</button>
+    </div>
+    <div class="status-line" id="conStatus">Key switch off.</div>
+    <ul class="ilist" id="ilist"></ul>
+   </div>
+
+   <div class="elec">
+    <h3>Reference electrometer <em>kelec calibrated separately</em></h3>
+    <div class="lcd off" id="lcd">
+     <div class="meta"><span id="lcdHV">HV</span><span id="lcdRange">RANGE</span><span id="lcdState">STATE</span></div>
+     <div class="big"><span id="lcdVal">0.000</span><span class="unit" id="lcdUnit">nC</span></div>
+     <div class="meta"><span id="lcdCur">I = 0.0 pA</span><span id="lcdTime">t = 0 s</span></div>
+    </div>
+    <div class="ekeys">
+     <button class="ekey" id="ePower">Power</button>
+     <button class="ekey" id="eNull">Null</button>
+     <button class="ekey" id="eStart">Start</button>
+     <button class="ekey" id="eHold">Hold</button>
+     <button class="ekey" id="eReset">Reset</button>
+     <button class="ekey" id="eRange">Range</button>
+     <button class="ekey" id="ePol">Polarity ±</button>
+     <select class="ekey" id="eHV" aria-label="Polarizing voltage magnitude"><option>50</option><option>100</option><option>150</option><option>200</option><option selected>300</option><option>400</option></select>
+    </div>
+    <div class="row" style="margin-top:8px"><button class="btn primary" id="btnRecord">Record reading in logbook</button><span class="note" style="margin:0">Hold the measurement first.</span></div>
+   </div>
+  </div>
+
+  <div style="display:grid;gap:12px">
+   <div class="instruments">
+    <div class="inst"><small>Phantom probe</small><b id="iT">—</b> °C</div>
+    <div class="inst"><small>Barometer</small><b id="iP">—</b> kPa</div>
+    <div class="inst"><small>Room hygrometer</small><b id="iH">—</b> %</div>
+   </div>
+   <div class="cctv"><small id="cctvCap">Camera 1, vault</small><svg id="cctvSvg" viewBox="0 150 400 410" preserveAspectRatio="xMidYMid meet"></svg></div>
+   <div class="row">
+    <button class="btn primary" id="btnDoor">Close vault door</button>
+    <button class="btn" id="btnEnter">Open door and enter vault</button>
+   </div>
+   <div>
+    <div class="row" style="justify-content:space-between"><b>Logbook</b><span><button class="btn sm" id="btnDelRow">Delete last row</button></span></div>
+    <div class="logwrap"><table class="log" id="logTable"><thead><tr><th>#</th><th>Time</th><th>Beam</th><th>MU</th><th>HV (V)</th><th>Reading</th><th>Integr. (s)</th></tr></thead><tbody></tbody></table></div>
+   </div>
+  </div>
+ </div>
+</section>
+</main>
+
+<aside id="guide">
+ <h2>Procedure</h2>
+ <p class="sub">Absorbed dose to water at z<sub>ref</sub>, high-energy photons (TRS-398 §4.4, §6). Steps tick when the lab state satisfies them.</p>
+ <ol id="steps"></ol>
+ <div id="msgs"></div>
+</aside>
+</div>
+
+<div id="overlay" class="hidden"><div class="doc" id="doc"></div></div>
+<script id="trs398-data">/*TRS398-DATA*/</script>
+<script>
+// ===== PHYSICS CORE (pure) =====
+const P0=101.325, T0=20.0;
+const CHAMBERS={
+ "PTW30013":{name:"PTW 30013 Farmer",vol:0.6,Lmm:23.0,rmm:3.1,wall:"PMMA/graphite",wallT:0.057,elec:"Aluminium",wp:true,a:1.18273,b:-0.13256,ND:0.05382,g:1.0,p:0.0007,leak:1.2,tau:170,serial:"011482"},
+ "FC65G":{name:"IBA FC65-G Farmer",vol:0.65,Lmm:23.1,rmm:3.1,wall:"Graphite",wallT:0.073,elec:"Aluminium",wp:true,a:1.09752,b:-0.09642,ND:0.04836,g:1.0,p:0.0009,leak:1.5,tau:180,serial:"2391"},
+ "NE2571":{name:"NE 2571 Farmer",vol:0.69,Lmm:24.0,rmm:3.2,wall:"Graphite",wallT:0.065,elec:"Aluminium",wp:false,a:1.08918,b:-0.09222,ND:0.04515,g:1.0,p:0.0005,leak:1.0,tau:190,serial:"3317"},
+ "PTW31013":{name:"PTW 31013 Semiflex",vol:0.3,Lmm:16.25,rmm:2.8,wall:"PMMA/graphite",wallT:0.078,elec:"Aluminium",wp:true,a:1.19297,b:-0.13366,ND:0.1052,g:0.85,p:0.0011,leak:1.0,tau:130,serial:"004871"},
+ "PTW31021":{name:"PTW 31021 Semiflex 3D",vol:0.07,Lmm:4.8,rmm:2.4,wall:"PMMA/graphite",wallT:0.084,elec:"Aluminium",wp:true,a:1.29612,b:-0.16514,ND:0.4521,g:0.62,p:0.0016,leak:0.8,tau:90,serial:"142655",refClass:false},
+ "CC13":{name:"IBA CC13",vol:0.13,Lmm:5.8,rmm:3.0,wall:"C552",wallT:0.070,elec:"C552",wp:true,a:1.11441,b:-0.10260,ND:0.2548,g:0.62,p:0.0018,leak:0.9,tau:100,serial:"12044"}
+};
+const BEAMS={
+ "6X":{label:"6 MV",fff:false,dmax:1.5,tpr:0.668,tmr10:0.787,drs:[100,200,300,400,500,600],kap:0.0055,sc:0.040,sp:0.025,surf:0.45,pen:0.30},
+ "10X":{label:"10 MV",fff:false,dmax:2.4,tpr:0.737,tmr10:0.845,drs:[100,200,300,400,500,600],kap:0.0042,sc:0.035,sp:0.020,surf:0.30,pen:0.35},
+ "15X":{label:"15 MV",fff:false,dmax:2.9,tpr:0.762,tmr10:0.868,drs:[100,200,300,400,500,600],kap:0.0036,sc:0.032,sp:0.018,surf:0.25,pen:0.40},
+ "6FFF":{label:"6 MV FFF",fff:true,dmax:1.3,tpr:0.632,tmr10:0.760,drs:[400,600,800,1000,1200,1400],kap:0.0060,sc:0.020,sp:0.025,surf:0.50,pen:0.28}
+};
+const PRF_MAX=360; // Hz at maximum dose rate; dose per pulse constant (dose rate servo via PRF)
+for(const k in BEAMS){const B=BEAMS[k];const x1=10-B.dmax,x2=20-B.dmax,L1=Math.log(B.tmr10),L2=Math.log(B.tmr10*B.tpr);
+ // -mu x + gam x^2 = L
+ const det=(-x1)*(x2*x2)-(x1*x1)*(-x2); B.mu=(L1*x2*x2-x1*x1*L2)/det; B.gam=((-x1)*L2-(-x2)*L1)/det; B.drMax=Math.max(...B.drs);}
+function kQcalc(a,b,Q){return (1+Math.exp((a-0.57)/b))/(1+Math.exp((a-Q)/b));}
+function erfc(x){const z=Math.abs(x),t=1/(1+0.5*z);const r=t*Math.exp(-z*z-1.26551223+t*(1.00002368+t*(0.37409196+t*(0.09678418+t*(-0.18628806+t*(0.27886807+t*(-1.13520398+t*(1.48851587+t*(-0.82215223+t*0.17087277)))))))));return x>=0?r:2-r;}
+function tmr10(B,d){
+ if(d<0) return B.surf*0.85;
+ if(d<B.dmax){const u=(B.dmax-d)/B.dmax;return B.surf+(1-B.surf)*(1-u*u);}
+ let x=d-B.dmax; const xc=33; 
+ if(x<=xc) return Math.exp(-B.mu*x+B.gam*x*x);
+ const slope=-B.mu+2*B.gam*xc; return Math.exp(-B.mu*xc+B.gam*xc*xc+slope*(x-xc));
+}
+function TMR(B,d,r){r=Math.min(40,Math.max(2,r));const x=Math.max(0,d-B.dmax);return tmr10(B,d)*(1+B.kap*x*Math.log(r/10));}
+const Sc=(B,c)=>1+B.sc*Math.log(Math.min(40,Math.max(2,c))/10);
+const Sp=(B,r)=>1+B.sp*Math.log(Math.min(40,Math.max(2,r))/10);
+function fffC0(B){return 12*(0.0062*B.tpr-0.0036);}
+// geometry: room coords (cm), isocentre origin, z up, x crossline (gantry rotation plane), y inline
+function beamGeom(L,C){
+ const g=L.gantry*Math.PI/180; const S=[100*Math.sin(g),0,100*Math.cos(g)]; const u=[-Math.sin(g),0,-Math.cos(g)];
+ const SC=[C[0]-S[0],C[1]-S[1],C[2]-S[2]]; const f=SC[0]*u[0]+SC[1]*u[1]+SC[2]*u[2];
+ const perp=[SC[0]-f*u[0],SC[1]-f*u[1],SC[2]-f*u[2]]; const ex=[Math.cos(g),0,-Math.sin(g)];
+ const a=perp[0]*ex[0]+perp[2]*ex[2], bb=perp[1];
+ const xIso=a*100/f, yIso=bb*100/f; const len=Math.hypot(...SC);
+ let depth=-1, ssdRay=null; const zs=L.zs;
+ if(S[2]>zs && C[2]<zs){const t=(zs-S[2])/(C[2]-S[2]); depth=len*(1-t); ssdRay=len*t;}
+ else if(C[2]>=zs){depth=-(C[2]-zs);}
+ return {f,xIso,yIso,depth,ssdRay,len,cosg:Math.cos(g)};
+}
+function oar(B,L,G){
+ const th=-L.coll*Math.PI/180; const xr=G.xIso*Math.cos(th)-G.yIso*Math.sin(th), yr=G.xIso*Math.sin(th)+G.yIso*Math.cos(th);
+ const r2=G.xIso*G.xIso+G.yIso*G.yIso;
+ let base = B.fff? Math.exp(-fffC0(B)*r2) : (1+0.0002*r2);
+ const sig=(B.pen+0.012*Math.max(0,G.depth))*100/G.f;
+ const ex=0.5*erfc((Math.abs(xr)-L.jawX/2)/(sig*Math.SQRT2)), ey=0.5*erfc((Math.abs(yr)-L.jawY/2)/(sig*Math.SQRT2));
+ const tx=0.02*Math.min(1,Math.max(0,1-ex))*0+0; // collimator transmission handled below
+ const trans=0.005; // leakage through jaws/MLC ~0.5% (simplified)
+ return base*(ex*ey*(1-trans)+trans);
+}
+// absorbed dose to water (Gy) per MU at room point C (cm)
+function dosePerMU(L,C){
+ const B=BEAMS[L.energy]; if(L.cosg!==undefined){}
+ const G=beamGeom(L,C); if(G.cosg<0.2||G.f<=0) return 0;
+ const c=2*L.jawX*L.jawY/(L.jawX+L.jawY); const rd=c*G.f/100; const rRef=10*(100+B.dmax)/100;
+ const isq=Math.pow((100+B.dmax)/G.f,2);
+ return L.O*Sc(B,c)*Sp(B,rd)/Sp(B,rRef)*TMR(B,G.depth,rd)*isq*oar(B,L,G);
+}
+// chamber-averaged dose along chamber axis (inline, y) — line detector model (TRS Eq. 20)
+function chamberDosePerMU(L,C,ch){
+ const Lc=ch.Lmm/10, n=25; let s=0;
+ for(let i=0;i<n;i++){const y=-Lc/2+Lc*(i+0.5)/n; s+=dosePerMU(L,[C[0],C[1]+y,C[2]]);}
+ return s/n;
+}
+// beam-data-book quantities (same model)
+function PDD(B,d,c,SSD){const r=c*(SSD+d)/100, rm=c*(SSD+B.dmax)/100;
+ return 100*TMR(B,d,r)*Sp(B,r)/Sp(B,rm)*Math.pow((SSD+B.dmax)/(SSD+d),2);}
+// ===================== STATE =====================
+const R=Math.random;
+function gauss(){let u=0,v=0;while(!u)u=R();while(!v)v=R();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+const $=id=>document.getElementById(id);
+const fmt=(v,d)=>(v===null||v===undefined||!isFinite(v))?"—":Number(v).toFixed(d);
+const KELEC=1.0006, RANGES=[{n:"LOW",max:2,dec:4},{n:"MED",max:200,dec:3},{n:"HIGH",max:2000,dec:2}];
+const TABLE10=[[2.0,2.337,-3.636,2.299],[2.5,1.474,-1.587,1.114],[3.0,1.198,-0.875,0.677],[3.5,1.080,-0.542,0.463],[4.0,1.022,-0.363,0.341],[5.0,0.975,-0.188,0.214]];
+// Data from the trs398 library, when the page is opened by trs398 (the values above are the fallback).
+const LIB=window.TRS398||null;
+if(LIB){
+ for(const k in CHAMBERS){const d=LIB.chambers[k]; if(d) Object.assign(CHAMBERS[k],{name:d.name,a:d.a,b:d.b,Lmm:d.length_mm,refClass:d.reference_class});}
+ TABLE10.splice(0,TABLE10.length,...LIB.table10);
+}
+const CERT={PTW30013:{date:"2025-11-12",sleeve:"none (waterproof chamber)",U:1.1},FC65G:{date:"2025-03-04",sleeve:"none (waterproof chamber)",U:1.1},NE2571:{date:"2024-01-18",sleeve:"PMMA, 1.0 mm",U:1.2},PTW31013:{date:"2025-07-21",sleeve:"none (waterproof chamber)",U:1.2},PTW31021:{date:"2026-02-09",sleeve:"none (waterproof chamber)",U:1.3},CC13:{date:"2025-09-30",sleeve:"none (waterproof chamber)",U:1.3}};
+
+const Troom0=23.1+R()*0.8;
+const S={
+ t:8*3600, speed:1, loc:"vault",
+ env:{Troom:Troom0, Twater:Troom0-(1.3+R()*0.6), P:100.35+R()*1.2, RH:46+R()*16},
+ L:{energy:"6X",gantry:0,coll:0,jawX:15,jawY:15,couch:0,light:false,key:false,mu:100,dr:600,beamOn:false,prepared:false,complete:false,muDel:0,beamTime:0,estop:false,
+    O:0.01*(1+(R()-0.5)*0.034),fluct:1,lastBeamEnd:-1e9},
+ H:{couchOff:Math.round((11.4+R()*2.2)*10)/10, surfPos:Math.round((268+R()*30)*10)/10, offX:Math.round((R()-0.5)*70)/10, offY:Math.round((R()-0.5)*70)/10},
+ st:{x:0,y:0,z:0,zx:null,zy:null,zz:null},
+ eq:{sel:null,mounted:false,sleeve:false,cable:false,thermo:false,Tcav:Troom0,damaged:false,wet:0,warned:false},
+ door:{closed:false,search:false,lmoAt:null},
+ el:{power:false,on:0,hvMag:300,hvSign:1,hv:0,hvTime:1e9,hvDelta:0,range:1,meas:false,q:0,mt:0,nullComp:0,nullT:0,
+     Ioff:(R()<0.5?-1:1)*(18+R()*14),stab:0,dSince:0,acc:null,snap:null,lastQ:0},
+ log:[], leakChecked:false, doc:null
+};
+S.st.z=S.H.surfPos+38;
+const WS={user:"",acc:"Linac, vault 2",energy:"6X",dr:"",Q:"",setup:"SSD",refDist:"100",zref:"10",chamber:null,V1:"300",V2:"100",userPol:"+",T:"",P:"",RH:"",
+ sel:{M1:new Set(),Mp:new Set(),Mm:new Set(),M2:new Set(),T10:new Set(),T20:new Set()},fff:false,SDD:"110",zmax:"",pdd:"",tmr:""};
+
+// ===================== GEOMETRY HELPERS =====================
+function zs(){return S.L.couch-S.H.couchOff;}
+function chamberH(){return (S.st.z-S.H.surfPos)/10;} // cm above water surface (negative = submerged)
+function chamberC(){return [(S.H.offX+S.st.x)/10,(S.H.offY+S.st.y)/10,zs()+chamberH()];}
+function linacGeom(){return {energy:S.L.energy,gantry:S.L.gantry,coll:S.L.coll,jawX:S.L.jawX,jawY:S.L.jawY,zs:zs(),O:S.L.O};}
+function odi(){const g=S.L.gantry*Math.PI/180,c=Math.cos(g); if(c<0.2) return null; const k=(30-zs())/c; const G=beamGeom(linacGeom(),[-Math.sin(g)*k,0,-c*k]); return G.ssdRay;}
+function chamberObj(){return S.eq.mounted&&S.eq.sel?CHAMBERS[S.eq.sel]:null;}
+
+// ===================== MESSAGES =====================
+function msg(t,cls=""){S.msgs=S.msgs||[];S.msgs.unshift({t:clockStr(),m:t,c:cls});S.msgs=S.msgs.slice(0,7);renderMsgs();}
+function renderMsgs(){$("msgs").innerHTML=(S.msgs||[]).map(x=>`<div class="${x.c}"><b>${x.t}</b> ${x.m}</div>`).join("");}
+function clockStr(){const s=Math.floor(S.t)%86400;return [Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(v=>String(v).padStart(2,"0")).join(":");}
+
+// ===================== PHYSICS STEP =====================
+function sgn(v){return v>0?1:v<0?-1:0;}
+function physics(dt){
+ const L=S.L,el=S.el,eq=S.eq,B=BEAMS[L.energy];
+ S.t+=dt;
+ // environment: slow drifts
+ S.env.Twater+=dt*(S.env.Troom-0.9-S.env.Twater)/36000;
+ S.env.P+=dt*0.00002*Math.sin(S.t/5000);
+ // chamber cavity temperature
+ const ch=eq.sel?CHAMBERS[eq.sel]:null; const h=chamberH();
+ const target=(eq.mounted&&h<0)?S.env.Twater:S.env.Troom;
+ if(ch) eq.Tcav+=(target-eq.Tcav)*(1-Math.exp(-dt/ch.tau)); else eq.Tcav=S.env.Troom;
+ // water ingress
+ if(ch&&eq.mounted&&!ch.wp&&!eq.sleeve&&h<0){eq.wet+=dt;
+   if(eq.wet>8&&!eq.warned){eq.warned=true;msg("Water is creeping along the stem of the "+ch.name+". This chamber is not waterproof.","bad");}
+   if(eq.wet>30&&!eq.damaged){eq.damaged=true;msg("Water has entered the "+ch.name+" cavity. Readings from this chamber are no longer valid.","bad");}}
+ // linac delivery
+ let frac=0;
+ if(L.beamOn){const dMU=L.dr/60*dt; const rem=L.mu-L.muDel; frac=Math.min(1,rem/dMU); L.muDel+=dMU*frac; L.beamTime+=dt*frac;
+   if(L.muDel>=L.mu-1e-9){L.muDel=L.mu;L.beamOn=false;L.prepared=false;L.complete=true;L.lastBeamEnd=S.t;msg(`Beam off: ${L.mu} MU delivered.`,"good");}}
+ // electrometer
+ if(!el.power) return;
+ el.on+=dt; el.hvTime+=dt; if(el.nullT>0){el.nullT-=dt; if(el.nullT<=0){el.nullComp=el.Ioff+150*Math.exp(-el.on/600)+el.hvDelta*100*Math.exp(-el.hvTime/12);msg("Electrometer null complete.");}}
+ const V=el.hv; const sV=sgn(V);
+ const connected=ch&&eq.mounted&&eq.cable;
+ let I=el.Ioff+150*Math.exp(-el.on/600)+el.hvDelta*100*Math.exp(-el.hvTime/12)*(connected?1:0.2)-el.nullComp; // fA
+ let Isig=0, info=null;
+ if(connected&&V!==0){
+   I+=ch.leak*sV + 5*Math.exp(-(S.t-L.lastBeamEnd)/90)*sV;
+   if(eq.damaged) I+=(R()-0.3)*6000*sV;
+   if(frac>0){
+     const G=linacGeom(), C=chamberC();
+     const Dc=dosePerMU(G,C), Da=chamberDosePerMU(G,C,ch);
+     const Drate=Da*L.dr/60*L.fluct;
+     const kQt=kQcalc(ch.a,ch.b,B.tpr);
+     const kTPt=(273.15+eq.Tcav)/(273.15+20)*101.325/S.env.P;
+     const pp=ch.p*(1+2*(B.tpr-0.67));
+     const pol=1+sV*pp/2;
+     const dpp=Dc*B.drMax/60/PRF_MAX*1000; // mGy per pulse at the chamber
+     const K=ch.g*(0.15+8.06*dpp);
+     const kst=1+K/Math.abs(V);
+     const sleeveF=(eq.sleeve&&ch.wp)?1-0.003*(B.tpr-0.57)/0.25:1;
+     const dmg=eq.damaged?(0.85+0.25*R()):1;
+     Isig=sV*Drate/(ch.ND*kQt)/kTPt*pol/kst*(1+el.stab)*sleeveF*dmg; // nC/s
+     // pre-irradiation / charge-equilibrium relaxation
+     const dD=Dc*L.dr/60*dt*frac; el.stab*=Math.exp(-dD/2.5); el.dSince+=dD;
+     info={Tcav:eq.Tcav,P:S.env.P,kTPt,kst,pol,stab:el.stab,kvolT:Dc/Da,kQt,Dc,K,dpp};
+   }
+ }
+ el.stab*=Math.exp(-dt/1800);
+ const Itot=I*1e-6*(frac>0?1:1)+Isig*frac; // nC/s  (signal only during the beam fraction of dt)
+ el.lastI=I*1e-6+Isig*(frac>0?1:0);
+ if(el.meas){
+   el.q+=I*1e-6*dt+Isig*frac*dt; el.mt+=dt;
+   if(info){const w=Math.abs(Isig*frac*dt); const a=el.acc||(el.acc={w:0,Tcav:0,P:0,kTPt:0,kst:0,pol:0,stab:0,kvolT:0,kQt:0,Dc:0,sig:0,non:0});
+     for(const k of ["Tcav","P","kTPt","kst","pol","stab","kvolT","kQt","Dc"]) a[k]+=info[k]*w; a.w+=w; a.sig+=Isig*frac*dt;}
+   if(el.acc) el.acc.non+=I*1e-6*dt; else el.nonOnly=(el.nonOnly||0)+I*1e-6*dt;
+ }
+}
+
+// ===================== SNAPSHOT OF TRUE GEOMETRY =====================
+function geomSnapshot(){const G=linacGeom(),C=chamberC(),g=beamGeom(G,C);
+ return {energy:S.L.energy,depth:g.depth,ssd:g.ssdRay,f:g.f,xIso:g.xIso,yIso:g.yIso,jawX:S.L.jawX,jawY:S.L.jawY,gantry:S.L.gantry,coll:S.L.coll,
+   chamber:S.eq.sel,sleeve:S.eq.sleeve,damaged:S.eq.damaged,elecOn:S.el.on,dSince:S.el.dSince,hvTime:S.el.hvTime,O:S.L.O};}
+
+// ===================== ACTIONS =====================
+function setHV(newV){const el=S.el; const old=el.hv; if(newV===old) return;
+ if(old===0) el.stab=-0.004; else if(sgn(newV)!==sgn(old)) {el.stab+=-0.006; msg(`Polarity changed to ${newV>0?"+":""}${newV} V. Allow the chamber to stabilise and pre-irradiate before recording.`,"warn");}
+ else el.stab+=-0.002*Math.abs(newV-old)/200;
+ el.hvDelta=newV-old; el.hvTime=0; el.hv=newV; el.dSince=0;
+}
+function canBeam(){const L=S.L,list=[];
+ list.push(["Key switch on",L.key]);list.push(["Vault door closed",S.door.closed]);list.push(["Search complete",S.door.search]);
+ list.push(["Emergency stop released",!L.estop]);list.push(["MU entered",L.mu>0]);list.push(["Counters cleared",!L.complete]);
+ return list;}
+
+// ===================== RENDER: ROOM ELEVATION =====================
+const SC=3.2; const X=x=>200+x*SC, Y=z=>(118-z)*SC;
+function roomSVG(pf="r"){
+ const L=S.L,B=BEAMS[L.energy],z0=zs(),C=chamberC(),ch=S.eq.sel?CHAMBERS[S.eq.sel]:null;
+ let s=`<defs><linearGradient id="${pf}wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#B7BDBA"/><stop offset="1" stop-color="#A3AAA7"/></linearGradient>
+ <linearGradient id="${pf}wat" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9FCDE3" stop-opacity=".9"/><stop offset="1" stop-color="#5E9DBB" stop-opacity=".95"/></linearGradient></defs>`;
+ s+=`<rect width="400" height="560" fill="url(#${pf}wall)"/><rect y="${Y(-52)}" width="400" height="40" fill="#8C9390"/>`;
+ // beam / light
+ const g=L.gantry; const show=L.beamOn||L.light;
+ let head=`<g transform="rotate(${g} ${X(0)} ${Y(0)})">`;
+ if(show){const d0=45,d1=175,hx0=L.jawX/2*d0/100,hx1=L.jawX/2*d1/100;
+  const fill=L.beamOn?"#FFB020":"#FFF3B0", op=L.beamOn?0.42:0.35;
+  head+=`<polygon points="${X(-hx0)},${Y(100-d0)} ${X(hx0)},${Y(100-d0)} ${X(hx1)},${Y(100-d1)} ${X(-hx1)},${Y(100-d1)}" fill="${fill}" opacity="${op}"/>`;}
+ head+=`<rect x="${X(-26)}" y="${Y(128)}" width="${52*SC}" height="${(128-66)*SC}" rx="10" fill="#E4E8E6" stroke="#6E7774"/>
+  <rect x="${X(-16)}" y="${Y(66)}" width="${32*SC}" height="${10*SC}" fill="#CFD5D2" stroke="#6E7774"/>
+  <rect x="${X(-9)}" y="${Y(56)}" width="${18*SC}" height="${2*SC}" fill="#3A4C58"/>
+  <circle cx="${X(0)}" cy="${Y(100)}" r="3" fill="${L.beamOn?"#FFB020":"#6E7774"}"/>`;
+ head+="</g>";
+ // tank & couch
+ const tx=S.H.offX/10;
+ s+=`<rect x="${X(-10)}" y="${Y(z0-47)}" width="${20*SC}" height="${Math.max(0,Y(-52)-Y(z0-47))}" fill="#7D8582"/>
+  <rect x="${X(-34)}" y="${Y(z0-41)}" width="${68*SC}" height="${6*SC}" fill="#2B3A44"/>`;
+ s+=`<rect x="${X(tx-24)}" y="${Y(z0)}" width="${48*SC}" height="${40*SC}" fill="url(#${pf}wat)"/>
+  <rect x="${X(tx-24)}" y="${Y(z0+5)}" width="${48*SC}" height="${45*SC}" fill="none" stroke="#E9F2F6" stroke-width="2"/>
+  <line x1="${X(tx-24)}" x2="${X(tx+24)}" y1="${Y(z0)}" y2="${Y(z0)}" stroke="#DDF1FA" stroke-width="1.5"/>`;
+ // stage gantry
+ const cxp=X(C[0]),czp=Y(C[2]);
+ s+=`<rect x="${X(tx-25)}" y="${Y(z0+9)}" width="${50*SC}" height="${2.2*SC}" fill="#56636B"/>
+  <rect x="${cxp-3}" y="${Y(z0+9)}" width="6" height="${Math.max(0,czp-Y(z0+9)-2)}" fill="#6B777E"/>`;
+ if(S.eq.mounted&&ch){s+=`<circle cx="${cxp}" cy="${czp}" r="5" fill="#3B3F44" stroke="${S.eq.cable?"#22D673":"#ddd"}" stroke-width="1"/>`;}
+ else s+=`<rect x="${cxp-4}" y="${czp-3}" width="8" height="5" fill="#8B959B"/>`;
+ if(S.eq.thermo) s+=`<line x1="${X(tx+20)}" y1="${Y(z0+7)}" x2="${X(tx+20)}" y2="${Y(z0-12)}" stroke="#E0442E" stroke-width="2"/><circle cx="${X(tx+20)}" cy="${Y(z0-12)}" r="2.5" fill="#E0442E"/>`;
+ s+=head;
+ // lasers
+ s+=`<line x1="0" x2="400" y1="${Y(0)}" y2="${Y(0)}" stroke="#22D673" stroke-width="1" opacity=".85"/>
+  <line x1="${X(0)}" x2="${X(0)}" y1="${Y(40)}" y2="560" stroke="#22D673" stroke-width="1" opacity=".55" stroke-dasharray="4 3"/>`;
+ if(L.light&&!L.beamOn){const o=odi(); if(o!==null&&o>70&&o<130) s+=`<text x="${X(tx-22)}" y="${Y(z0)-6}" font-size="12" font-family="Consolas,monospace" fill="#15202A">ODI ${o.toFixed(1)}</text>`;}
+ if(L.beamOn) s+=`<text x="12" y="22" font-size="14" font-weight="700" fill="#FFB020">BEAM ON</text>`;
+ if(!S.door.closed) s+=`<text x="12" y="${Y(-52)+26}" font-size="11" fill="#E9EEEC">Maze to door, left</text>`;
+ return s;
+}
+function surfSVG(){
+ const ch=chamberObj(); let s=`<rect width="300" height="200" fill="#1B2329"/>`;
+ const h=chamberH()*10; // mm
+ s+=`<rect y="100" width="300" height="100" fill="#3E7896"/><line x1="0" x2="300" y1="100" y2="100" stroke="#CDEFFF" stroke-width="1.5"/>`;
+ if(!ch){return s+`<text x="150" y="60" fill="#AFC0C9" font-size="13" text-anchor="middle">No chamber mounted</text>`;}
+ const cy=100-h*20, ro=(ch.rmm+ch.wallT*10/1.2+(S.eq.sleeve?1:0))*20, rc=ch.rmm*20;
+ if(cy+ro<-4) return s+`<text x="150" y="40" fill="#AFC0C9" font-size="13" text-anchor="middle">Chamber is above this view</text>`;
+ if(cy-ro>204) return s+`<text x="150" y="160" fill="#DDF1FA" font-size="13" text-anchor="middle">Chamber is below this view</text>`;
+ if(S.eq.sleeve) s+=`<circle cx="150" cy="${cy}" r="${ro}" fill="#CFE3EA" opacity=".55"/>`;
+ s+=`<circle cx="150" cy="${cy}" r="${(ch.rmm+ch.wallT*10/1.2)*20}" fill="#2A2D31"/><circle cx="150" cy="${cy}" r="${rc}" fill="#C7CDD1"/><circle cx="150" cy="${cy}" r="10" fill="#9AA3A8"/>`;
+ s+=`<line x1="${150-rc-14}" x2="${150-rc+6}" y1="${cy}" y2="${cy}" stroke="#E0442E" stroke-width="2"/><line x1="${150+rc-6}" x2="${150+rc+14}" y1="${cy}" y2="${cy}" stroke="#E0442E" stroke-width="2"/>`;
+ s+=`<text x="6" y="14" fill="#AFC0C9" font-size="11">air</text><text x="6" y="194" fill="#DDF1FA" font-size="11">water</text><text x="294" y="194" fill="#DDF1FA" font-size="11" text-anchor="end">red ticks: cavity centre</text>`;
+ return s;
+}
+function bevSVG(){
+ const L=S.L,ch=chamberObj(); let s=`<rect width="300" height="200" fill="${L.light?"#5E7F8C":"#172026"}"/>`;
+ if(!L.light) s+=`<text x="150" y="190" fill="#6F828C" font-size="11" text-anchor="middle">Light field off</text>`;
+ const G=linacGeom(); const C=chamberC(); const g=beamGeom(G,C);
+ const dx=g.xIso*g.f/100*10, dy=g.yIso*g.f/100*10; // mm at chamber plane
+ const cx=150+dx*5, cy=100-dy*5;
+ if(ch){const Lp=ch.Lmm*5, rp=(ch.rmm+0.6)*5;
+   s+=`<rect x="${cx-rp}" y="${cy-Lp/2-rp*0.6}" width="${2*rp}" height="${Lp+rp*0.6}" rx="${rp}" fill="#2A2D31" opacity=".9"/>
+   <rect x="${cx-rp*0.7}" y="${cy+Lp/2}" width="${rp*1.4}" height="140" fill="#3D4247"/>
+   <line x1="${cx-rp-6}" x2="${cx+rp+6}" y1="${cy}" y2="${cy}" stroke="#F2F2F2" stroke-width="1.2"/>`;}
+ else s+=`<rect x="${cx-4}" y="${cy-4}" width="8" height="150" fill="#6B777E"/>`;
+ if(L.light){
+   const th=L.coll; const col="#1A1A1A";
+   s+=`<g transform="rotate(${-th} 150 100)" opacity=".75"><line x1="-100" x2="400" y1="100" y2="100" stroke="${col}" stroke-width="1"/><line x1="150" x2="150" y1="-100" y2="300" stroke="${col}" stroke-width="1"/>`;
+   const scale=g.f/100*10*5; for(let i=-3;i<=3;i++){if(!i)continue; s+=`<line x1="${150+i*scale}" x2="${150+i*scale}" y1="96" y2="104" stroke="${col}"/><line y1="${100+i*scale}" y2="${100+i*scale}" x1="146" x2="154" stroke="${col}"/>`;}
+   const hx=L.jawX/2*g.f/100*10*5, hy=L.jawY/2*g.f/100*10*5; s+=`<rect x="${150-hx}" y="${100-hy}" width="${2*hx}" height="${2*hy}" fill="none" stroke="#FFF6C4" stroke-width="2"/></g>`;
+ }
+ s+=`<text x="6" y="14" fill="#DDE7EB" font-size="11">gantry ↑</text>`;
+ return s;
+}
+
+// ===================== RENDER: UI =====================
+function renderChamberList(){
+ $("chamberList").innerHTML=Object.entries(CHAMBERS).map(([k,c])=>`<button class="chcard ${S.eq.sel===k?"sel":""}" data-ch="${k}" ${S.eq.mounted?"disabled":""}>
+  <b>${c.name}</b><span class="tag ${c.wp&&c.refClass!==false?"":"no"}">${c.wp?"waterproof":"needs sleeve"}${c.refClass===false?" · not reference class":""}</span>
+  <span>${c.vol} cm³, cavity ${c.Lmm} mm × r ${c.rmm} mm, wall ${c.wall}</span><span>SN ${c.serial}</span></button>`).join("");
+ document.querySelectorAll(".chcard").forEach(b=>b.onclick=()=>{S.eq.sel=b.dataset.ch;S.eq.Tcav=S.env.Troom;S.eq.damaged=false;S.eq.wet=0;S.eq.warned=false;S.eq.sleeve=false;S.eq.cable=false;renderChamberList();});
+}
+function lamp(id,cls){const e=$(id);e.className="lamp "+cls;}
+function render(){
+ const L=S.L,el=S.el,eq=S.eq;
+ $("clock").textContent=clockStr();
+ $("where").textContent=S.loc==="vault"?"In the treatment vault":"At the control console";
+ lamp("lampDoor",S.door.closed?"on-ok":"on-bad"); lamp("lampSearch",S.door.search?"on-ok":(S.door.lmoAt?"on-warn":"")); lamp("lampBeam",L.beamOn?"on-warn":"");
+ if(S.loc==="vault"){
+  $("roomSvg").innerHTML=roomSVG(); $("zSurf").innerHTML=surfSVG(); $("zBev").innerHTML=bevSVG();
+  $("roCouch").textContent=L.couch.toFixed(1);
+  const o=odi(); $("roODI").textContent=(L.light&&o!==null&&o>70&&o<130)?o.toFixed(1):"—";
+  $("btnLight").textContent=L.light?"Turn off":"Turn on";
+  const st=S.st; $("roX").textContent=(st.x-(st.zx??0)).toFixed(1); $("roY").textContent=(st.y-(st.zy??0)).toFixed(1); $("roZ").textContent=((st.zz??st.z)-st.z).toFixed(1);
+  const ch=eq.sel?CHAMBERS[eq.sel]:null;
+  $("chamberNote").textContent=!ch?"Pick a chamber from the case.":`${ch.name} ${eq.mounted?"is in the holder":"selected, not yet mounted"}${eq.sleeve?", in a PMMA sleeve":""}${eq.cable?", cable connected":", cable not connected"}.`;
+  $("btnMount").disabled=!ch||eq.mounted; $("btnUnmount").disabled=!eq.mounted; $("btnSleeve").disabled=!ch; $("btnSleeve").textContent=eq.sleeve?"Remove PMMA sleeve":"Fit 1.0 mm PMMA sleeve";
+  $("btnCable").disabled=!eq.mounted; $("btnCable").textContent=eq.cable?"Disconnect cable":"Connect triax cable";
+  $("btnThermo").textContent=eq.thermo?"Take probe out of water":"Place probe in water";
+  if(S.door.lmoAt){const r=30-(performance.now()-S.door.lmoAt)/1000; $("lmoCount").textContent=r>0?r.toFixed(0)+" s":"expired";} else $("lmoCount").textContent="—";
+ } else {
+  $("cctvSvg").innerHTML=roomSVG("c");
+  $("iT").textContent=(eq.thermo?S.env.Twater:S.env.Troom).toFixed(1); $("iP").textContent=S.env.P.toFixed(2); $("iH").textContent=S.env.RH.toFixed(0);
+  $("btnKey").textContent=L.key?"On":"Off";
+  $("mu1").textContent=L.muDel.toFixed(1); $("mu2").textContent=(L.muDel*1.0011).toFixed(1); $("btime").textContent=(L.beamTime/60).toFixed(2);
+  $("geomLine").textContent=`Gantry ${L.gantry.toFixed(1)}°  Coll ${L.coll.toFixed(1)}°  X ${L.jawX.toFixed(1)} × Y ${L.jawY.toFixed(1)} cm`;
+  const cl=canBeam(); $("ilist").innerHTML=cl.map(([n,ok])=>`<li class="${ok?"ok":""}">${ok?"✓":"✗"} ${n}</li>`).join("");
+  $("btnBeamOn").disabled=!(L.prepared&&!L.beamOn); $("btnPrepare").disabled=L.beamOn;
+  $("console").classList.toggle("beamon",L.beamOn);
+  $("conStatus").textContent=L.estop?"EMERGENCY STOP latched. Release to continue.":L.beamOn?`Irradiating ${BEAMS[L.energy].label} at ${L.dr} MU/min.`:L.complete?"Treatment complete. Reset MU counters before preparing again.":L.prepared?"Ready. Press Beam on.":L.key?"Standby. Set energy, dose rate and MU, then prepare.":"Key switch off.";
+  $("btnDoor").disabled=S.door.closed; $("btnEnter").disabled=L.beamOn;
+  // electrometer
+  const lcd=$("lcd"); lcd.classList.toggle("off",!el.power);
+  if(el.power){const rg=RANGES[el.range]; const disp=el.q/KELEC;
+   $("lcdVal").textContent=Math.abs(disp)>rg.max?"OVER":(disp>=0?"+":"−")+Math.abs(disp).toFixed(rg.dec);
+   $("lcdHV").textContent=`HV ${el.hv>0?"+":el.hv<0?"−":""}${Math.abs(el.hv)} V${el.hvTime<30?" SETTLING":""}`;
+   $("lcdRange").textContent=rg.n; $("lcdState").textContent=el.nullT>0?"NULLING":el.meas?"MEAS":(el.on<600?"WARM-UP":"HOLD");
+   $("lcdCur").textContent=`I = ${((el.lastI||0)/KELEC*1000).toFixed(2)} pA`; $("lcdTime").textContent=`t = ${el.mt.toFixed(0)} s`;}
+  $("eStart").classList.toggle("on",el.meas);
+  $("ePol").textContent=`Polarity ${el.hvSign>0?"+":"−"}`; if(document.activeElement!==$("eHV")) $("eHV").value=String(el.hvMag);
+ }
+ renderSteps();
+}
+function renderLog(){
+ $("logTable").querySelector("tbody").innerHTML=S.log.map(r=>`<tr><td>${r.n}</td><td>${r.time}</td><td>${r.energy}</td><td>${r.mu.toFixed(1)}</td><td>${r.hv>0?"+":""}${r.hv}</td><td>${r.disp} nC</td><td>${r.integ.toFixed(0)}</td></tr>`).join("");
+}
+
+// ===================== PROCEDURE STEPS =====================
+function geomNow(){const G=linacGeom(),C=chamberC();return beamGeom(G,C);}
+const STEPS=[
+ ["Switch on the electrometer and let it warm up (≥10 min here)","§4.4.2",()=>S.el.power&&S.el.on>=600],
+ ["Put the thermometer probe in the phantom water","§4.4.3.1",()=>S.eq.thermo],
+ ["Mount a calibrated cylindrical chamber, waterproof or sleeved","§6.2.1–6.2.2",()=>{const c=chamberObj();return !!c&&(c.wp||S.eq.sleeve)&&!S.eq.damaged;}],
+ ["Connect the chamber to the electrometer cable","",()=>S.eq.mounted&&S.eq.cable],
+ ["Gantry 0°, collimator 0°","",()=>Math.abs(S.L.gantry)<0.05&&Math.abs(S.L.coll)<0.05],
+ ["Field 10 cm × 10 cm","Table 15",()=>Math.abs(S.L.jawX-10)<0.05&&Math.abs(S.L.jawY-10)<0.05],
+ ["SSD 100.0 cm (or SSD 90.0 cm for an SAD set-up)","Table 15",()=>{const o=odi();return o!==null&&(Math.abs(o-100)<0.06||Math.abs(o-90)<0.06);}],
+ ["Set the stage origin with the cavity centre on the water surface","§6.2.1",()=>S.st.zz!==null&&Math.abs(S.st.zz-S.H.surfPos)<=0.3],
+ ["Reference point of the chamber at z_ref = 10 g/cm²","Table 15",()=>S.eq.mounted&&Math.abs(geomNow().depth-10)<=0.05],
+ ["Chamber centred on the beam axis (within 1 mm)","§6.7.2",()=>{const g=geomNow();return S.eq.mounted&&Math.abs(g.xIso*g.f/100)<=0.1&&Math.abs(g.yIso*g.f/100)<=0.1;}],
+ ["Chamber in thermal equilibrium with the water","§4.4.3.1",()=>S.eq.mounted&&chamberH()<0&&Math.abs(S.eq.Tcav-S.env.Twater)<0.05],
+ ["Search the vault with last-person-out and close the door","",()=>S.door.closed&&S.door.search],
+ ["Apply +300 V, null, and check leakage without beam","§4.4.2",()=>S.leakChecked],
+ ["Pre-irradiate the chamber (≥10 Gy since the last HV change)","§4.4.2",()=>S.el.dSince>=10],
+ ["Record at least three readings at V₁ = +300 V","Worksheet 3",()=>S.log.filter(r=>r.hv===300&&r.snap).length>=3],
+ ["Readings at −300 V after re-stabilising (k_pol)","§4.4.3.3",()=>S.log.some(r=>r.hv===-300&&r.snap)],
+ ["Readings at reduced voltage V₂ = +100 V (k_s)","§4.4.3.4",()=>S.log.some(r=>r.hv===100&&r.snap)],
+ ["Complete worksheet 6.9 and evaluate","§6.9",()=>!!S.evaluated]
+];
+function renderSteps(){const el=$("steps"); if(!el.children.length) el.innerHTML=STEPS.map(s=>`<li><div>${s[0]}<small>${s[1]}</small></div></li>`).join("");
+ [...el.children].forEach((li,i)=>li.classList.toggle("done",!!STEPS[i][2]()));}
+
+// ===================== BINDINGS: VAULT =====================
+function inVault(){if(S.loc!=="vault"){msg("You are in the control area. Enter the vault to change the set-up.","warn");return false;}return true;}
+$("btnMount").onclick=()=>{if(!inVault())return;S.eq.mounted=true;S.eq.Tcav=S.env.Troom;renderChamberList();msg(`${CHAMBERS[S.eq.sel].name} mounted with its axis along the inline (gantry–couch) direction, perpendicular to the beam.`);};
+$("btnUnmount").onclick=()=>{if(!inVault())return;S.eq.mounted=false;S.eq.cable=false;S.eq.wet=0;renderChamberList();};
+$("btnSleeve").onclick=()=>{if(!inVault())return;S.eq.sleeve=!S.eq.sleeve;};
+$("btnCable").onclick=()=>{if(!inVault())return;S.eq.cable=!S.eq.cable; if(S.eq.cable&&S.el.hv!==0){S.el.hvDelta=S.el.hv;S.el.hvTime=0;msg("Connected under bias: expect a charging transient.","warn");}};
+$("btnThermo").onclick=()=>{if(!inVault())return;S.eq.thermo=!S.eq.thermo;};
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+$("inGantry").onchange=e=>{if(!inVault()){e.target.value=S.L.gantry;return;}S.L.gantry=clamp(+e.target.value||0,-180,180);S.L.prepared=false;};
+$("inColl").onchange=e=>{if(!inVault()){e.target.value=S.L.coll;return;}S.L.coll=clamp(+e.target.value||0,-165,165);S.L.prepared=false;};
+$("inJawX").onchange=e=>{if(!inVault()){e.target.value=S.L.jawX;return;}S.L.jawX=clamp(Math.round((+e.target.value||10)*10)/10,1,40);e.target.value=S.L.jawX;};
+$("inJawY").onchange=e=>{if(!inVault()){e.target.value=S.L.jawY;return;}S.L.jawY=clamp(Math.round((+e.target.value||10)*10)/10,1,40);e.target.value=S.L.jawY;};
+document.querySelectorAll("[data-couch]").forEach(b=>b.onclick=()=>{if(!inVault())return;const n=Math.round((S.L.couch+ +b.dataset.couch)*10)/10;
+ if(n-S.H.couchOff+5+2>54){msg("Couch motion stopped: the phantom would touch the collimator.","bad");return;} S.L.couch=clamp(n,-35,40);});
+$("btnLight").onclick=()=>{if(!inVault())return;S.L.light=!S.L.light;};
+document.querySelectorAll("[data-ax]").forEach(b=>b.onclick=()=>{if(!inVault())return;const ax=b.dataset.ax,d=+b.dataset.d;
+ if(ax==="z"){S.st.z=clamp(Math.round((S.st.z-d)*10)/10,S.H.surfPos-385,S.H.surfPos+60);}
+ else S.st[ax]=clamp(Math.round((S.st[ax]+d)*10)/10,-150,150);});
+$("btnGoZ").onclick=()=>{if(!inVault())return;const t=+$("inGoZ").value;if(!isFinite(t))return;const ref=S.st.zz??S.st.z;S.st.z=clamp(Math.round((ref-t)*10)/10,S.H.surfPos-385,S.H.surfPos+60);};
+$("btnZero").onclick=()=>{if(!inVault())return;S.st.zx=S.st.x;S.st.zy=S.st.y;S.st.zz=S.st.z;msg("Stage origin set at the current chamber position.");};
+$("btnLMO").onclick=()=>{if(!inVault())return;S.door.lmoAt=performance.now();S.door.search=false;msg("Last-person-out pressed. Leave the vault and close the door within 30 s.","warn");};
+$("btnExit").onclick=()=>{S.loc="control";$("vault").classList.add("hidden");$("control").classList.remove("hidden");window.scrollTo(0,0);};
+// ===================== BINDINGS: CONTROL =====================
+function inCtl(){if(S.loc!=="control"){msg("Walk out to the control area to use the console and electrometer.","warn");return false;}return true;}
+$("btnDoor").onclick=()=>{S.door.closed=true; if(S.door.lmoAt&&performance.now()-S.door.lmoAt<=30000){S.door.search=true;msg("Door closed. Vault search complete.","good");}
+ else {S.door.search=false;msg("Door closed, but the search is not valid. Re-enter, press last-person-out, and leave within 30 s.","bad");} S.door.lmoAt=null;};
+$("btnEnter").onclick=()=>{if(S.L.beamOn)return;S.door.closed=false;S.door.search=false;S.door.lmoAt=null;S.L.prepared=false;S.loc="vault";$("control").classList.add("hidden");$("vault").classList.remove("hidden");window.scrollTo(0,0);};
+function fillEnergy(){$("selEnergy").innerHTML=Object.entries(BEAMS).map(([k,b])=>`<option value="${k}" ${k===S.L.energy?"selected":""}>${b.label}</option>`).join("");
+ const B=BEAMS[S.L.energy]; if(!B.drs.includes(S.L.dr)) S.L.dr=B.drMax; $("selDR").innerHTML=B.drs.map(d=>`<option ${d===S.L.dr?"selected":""}>${d}</option>`).join("");}
+$("selEnergy").onchange=e=>{if(S.L.beamOn){e.target.value=S.L.energy;return;}S.L.energy=e.target.value;S.L.prepared=false;fillEnergy();};
+$("selDR").onchange=e=>{if(S.L.beamOn){e.target.value=S.L.dr;return;}S.L.dr=+e.target.value;S.L.prepared=false;};
+$("inMU").onchange=e=>{if(S.L.beamOn){e.target.value=S.L.mu;return;}S.L.mu=clamp(Math.round(+e.target.value||0),0,9999);e.target.value=S.L.mu;S.L.prepared=false;};
+$("btnKey").onclick=()=>{if(S.L.beamOn)return;S.L.key=!S.L.key;S.L.prepared=false;};
+$("btnEstop").onclick=()=>{if(S.L.estop){S.L.estop=false;msg("Emergency stop released.");return;} S.L.estop=true; if(S.L.beamOn){S.L.beamOn=false;S.L.lastBeamEnd=S.t;} S.L.prepared=false; msg("Emergency stop pressed.","bad");};
+$("btnPrepare").onclick=()=>{const bad=canBeam().filter(x=>!x[1]); if(bad.length){msg("Cannot prepare: "+bad.map(x=>x[0].toLowerCase()).join(", ")+".","bad");return;} S.L.light=false; S.L.prepared=true;};
+$("btnBeamOn").onclick=()=>{const bad=canBeam().filter(x=>!x[1]); if(!S.L.prepared||bad.length) return;
+ S.L.beamOn=true; S.L.fluct=1+0.0008*gauss(); if(S.el.meas) S.el.snap=geomSnapshot();
+ if(!S.el.meas&&S.el.power) msg("Beam started while the electrometer is not measuring. This charge will not be collected.","warn");};
+$("btnBeamOff").onclick=()=>{if(S.L.beamOn){S.L.beamOn=false;S.L.prepared=false;S.L.complete=true;S.L.lastBeamEnd=S.t;msg(`Beam interrupted at ${S.L.muDel.toFixed(1)} MU.`,"warn");}};
+$("btnResetMU").onclick=()=>{if(S.L.beamOn)return;S.L.muDel=0;S.L.beamTime=0;S.L.complete=false;};
+// electrometer
+$("ePower").onclick=()=>{if(!inCtl())return;const el=S.el; if(el.power){el.power=false;el.meas=false;el.hv=0;el.q=0;el.mt=0;el.nullComp=0;el.on=0;return;}
+ el.power=true;el.on=0;el.q=0;el.mt=0; setHV(el.hvSign*el.hvMag); msg("Electrometer on. Allow it to warm up before measurements.");};
+$("eNull").onclick=()=>{if(!inCtl()||!S.el.power)return; if(S.L.beamOn){msg("Do not null during irradiation.","bad");return;} S.el.meas=false;S.el.q=0;S.el.mt=0;S.el.nullT=3;S.el.nullComp=0;};
+$("eStart").onclick=()=>{if(!inCtl()||!S.el.power||S.el.nullT>0)return; if(!S.el.meas){S.el.meas=true; if(S.L.beamOn) S.el.snap=geomSnapshot();}};
+$("eHold").onclick=()=>{if(!inCtl()||!S.el.power)return;S.el.meas=false;};
+$("eReset").onclick=()=>{if(!inCtl()||!S.el.power)return;S.el.meas=false;S.el.q=0;S.el.mt=0;S.el.acc=null;S.el.snap=null;S.el.nonOnly=0;S.el.muMeas=0;};
+$("eRange").onclick=()=>{if(!inCtl()||!S.el.power)return;S.el.range=(S.el.range+1)%3;};
+$("ePol").onclick=()=>{if(!inCtl())return;S.el.hvSign*=-1; if(S.el.power) setHV(S.el.hvSign*S.el.hvMag);};
+$("eHV").onchange=e=>{if(!inCtl()){e.target.value=S.el.hvMag;return;}S.el.hvMag=+e.target.value; if(S.el.power) setHV(S.el.hvSign*S.el.hvMag);};
+$("btnRecord").onclick=()=>{if(!inCtl())return;const el=S.el; if(!el.power){msg("The electrometer is off.","bad");return;}
+ if(el.meas){msg("Hold the measurement before recording.","warn");return;}
+ const rg=RANGES[el.range]; const disp=el.q/KELEC; const over=Math.abs(disp)>rg.max;
+ const hadBeam=!!el.acc&&el.acc.w>0;
+ const row={n:S.log.length+1,time:clockStr(),energy:S.L.energy,dr:S.L.dr,mu:hadBeam?S.L.muDel:0,hv:el.hv,range:rg.n,
+  disp:over?"OVER":(disp>=0?"+":"−")+Math.abs(disp).toFixed(rg.dec),value:over?null:+disp.toFixed(rg.dec),integ:el.mt,snap:null};
+ if(hadBeam){const a=el.acc,w=a.w; const t={}; for(const k of ["Tcav","P","kTPt","kst","pol","stab","kvolT","kQt","Dc"]) t[k]=a[k]/w;
+   row.snap=Object.assign({},el.snap||geomSnapshot(),t,{nonFrac:a.non/a.sig,warm:el.on,dSince:el.dSince});
+   if(S.L.muDel<=0) row.snap=null;}
+ else { if(el.mt>=30&&row.value!==null&&el.hv!==0){S.leakChecked=true; msg(`Leakage over ${el.mt.toFixed(0)} s: ${row.disp} nC recorded.`);} }
+ S.log.push(row); renderLog();
+ if(hadBeam&&Math.abs(S.L.muDel-S.L.mu)>0.05) msg("Recorded reading corresponds to an interrupted delivery; MU delivered is logged.","warn");
+};
+$("btnDelRow").onclick=()=>{S.log.pop();renderLog();};
+
+// ===================== TOP BAR =====================
+document.querySelectorAll("[data-speed]").forEach(b=>b.onclick=()=>{S.speed=+b.dataset.speed;document.querySelectorAll("[data-speed]").forEach(x=>x.setAttribute("aria-pressed",x===b));});
+function waitMin(m){if(S.L.beamOn){msg("You cannot skip time during irradiation.","warn");return;} for(let i=0;i<m*60;i++) physics(1); render(); msg(`${m} min passed.`);}
+$("wait1").onclick=()=>waitMin(1);$("wait5").onclick=()=>waitMin(5);$("wait15").onclick=()=>waitMin(15);
+document.querySelectorAll("[data-doc]").forEach(b=>b.onclick=()=>openDoc(b.dataset.doc));
+$("overlay").onclick=e=>{if(e.target.id==="overlay")closeDoc();};
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDoc();});
+
+// ===================== DOCUMENTS =====================
+function closeDoc(){$("overlay").classList.add("hidden");S.doc=null;}
+function openDoc(kind){S.doc=kind;$("overlay").classList.remove("hidden");
+ if(kind==="cert") docCert(); else if(kind==="book") docBook(); else if(kind==="ws") docWS(); else if(kind==="eval") docEval();
+ $("overlay").scrollTop=0;}
+const closeBtn=`<button class="btn close" onclick="closeDoc()">Close</button>`;
+function docCert(sel){
+ sel=sel||S.eq.sel||"PTW30013"; const c=CHAMBERS[sel], ce=CERT[sel];
+ const age=(Date.now()-new Date(ce.date))/(365.25*864e5);
+ $("doc").innerHTML=`${closeBtn}<h2>Calibration certificate</h2><p class="ui" style="margin:0 0 10px">Secondary standard dosimetry laboratory, absorbed dose to water in <sup>60</sup>Co.
+ <select class="w" id="certSel">${Object.entries(CHAMBERS).map(([k,v])=>`<option value="${k}" ${k===sel?"selected":""}>${v.name}</option>`).join("")}</select></p>
+ <table>
+ <tr><th>Ionization chamber</th><td>${c.name}, serial ${c.serial}</td></tr>
+ <tr><th>Cavity</th><td>${c.vol} cm³, length ${c.Lmm} mm, radius ${c.rmm} mm (TRS-398 Table 4)</td></tr>
+ <tr><th>Wall</th><td>${c.wall}, ${c.wallT} g/cm²; central electrode ${c.elec}</td></tr>
+ <tr><th>Waterproofing during calibration</th><td>${ce.sleeve}</td></tr>
+ <tr><th>Calibration coefficient N<sub>D,w,Qo</sub></th><td><b>${c.ND.toFixed(5)} Gy/nC</b> (${(c.ND*100).toFixed(3)} × 10<sup>7</sup> Gy/C)</td></tr>
+ <tr><th>Expanded uncertainty</th><td>${ce.U}% (k = 2)</td></tr>
+ <tr><th>Reference quality Q<sub>o</sub></th><td><sup>60</sup>Co, depth 5 g/cm² in water, SCD 100 cm, 10 cm × 10 cm</td></tr>
+ <tr><th>Reference conditions</th><td>P<sub>o</sub> = 101.325 kPa, T<sub>o</sub> = 20.0 °C, relative humidity 50%</td></tr>
+ <tr><th>Polarizing potential</th><td>+300 V (collecting positive charge)</td></tr>
+ <tr><th>Polarity effect</th><td>Corrected for polarity effect (mean of both polarities)</td></tr>
+ <tr><th>Ion recombination</th><td>Corrected (k<sub>s</sub> applied at Q<sub>o</sub>)</td></tr>
+ <tr><th>Date of calibration</th><td>${ce.date} ${age>2?`<span class="flag bad" style="display:inline-block;padding:0 6px">more than 2 years old</span>`:""}</td></tr>
+ <tr><th>Fit parameters for k<sub>Q</sub>, Eq. (34)</th><td>a = ${c.a}, b = ${c.b} (TRS-398 Rev.1${LIB?`; trs398 ${LIB.version} library`:""})</td></tr>
+ </table>
+ <h3>Electrometer</h3>
+ <table><tr><th>Model</th><td>Reference-class electrometer, serial 7719</td></tr>
+ <tr><th>Calibrated separately from chamber</th><td>Yes. k<sub>elec</sub> = <b>${KELEC.toFixed(4)}</b> (dimensionless, readout in nC), 2025-10-02</td></tr></table>`;
+ $("certSel").onchange=e=>docCert(e.target.value);
+}
+function docBook(){
+ const rows=Object.entries(BEAMS).map(([k,B])=>{const rRef=10*(100+B.dmax)/100;const sad=100*Sp(B,10)/Sp(B,rRef)*Math.pow((100+B.dmax)/100,2);
+  return `<tr><td>${B.label}</td><td>${B.drs[B.drs.length-1]}</td><td>${B.dmax.toFixed(1)}</td><td>${B.tpr.toFixed(3)}</td><td>${PDD(B,10,10,100).toFixed(2)}</td><td>${TMR(B,10,10).toFixed(4)}</td><td>${sad.toFixed(3)}</td></tr>`;}).join("");
+ const pd=Object.entries(BEAMS).map(([k,B])=>`<tr><td>${B.label}</td>${[B.dmax,5,10,15,20,25].map(d=>`<td>${PDD(B,d,10,100).toFixed(1)}</td>`).join("")}</tr>`).join("");
+ $("doc").innerHTML=`${closeBtn}<h2>Commissioned beam data, vault 2</h2>
+ <p>Calibration convention: <b>1.000 cGy/MU at z<sub>max</sub>, SSD 100 cm, 10 cm × 10 cm at the phantom surface</b>. Measured with a small-volume chamber at commissioning; values below are from the TPS beam model.</p>
+ <table><tr><th>Beam</th><th>Max dose rate (MU/min)</th><th>z<sub>max</sub> (g/cm²)</th><th>TPR<sub>20,10</sub></th><th>PDD(10), SSD 100, 10×10 (%)</th><th>TMR(10), 10×10 at depth</th><th>Dose at z<sub>max</sub>, SAD 100 cm, 10×10 at isocentre (cGy/MU)</th></tr>${rows}</table>
+ <h3>Central-axis PDD, 10 cm × 10 cm, SSD 100 cm (%)</h3>
+ <table><tr><th>Beam</th><th>z<sub>max</sub></th><th>5 cm</th><th>10 cm</th><th>15 cm</th><th>20 cm</th><th>25 cm</th></tr>${pd}</table>
+ <p class="ui note">Pulse repetition frequency scales with the selected dose rate, so dose per pulse (and ion recombination) is fixed for each beam. For FFF beams TRS-398 uses TPR<sub>20,10</sub> as the quality index and requires k<sub>vol</sub> (§4.4.3.5).</p>`;
+}
+// ---------- worksheet ----------
+function rowsOf(set){return S.log.filter(r=>set.has(r.n)&&r.value!==null&&r.mu>0);}
+function stats(rows){if(!rows.length) return null; const v=rows.map(r=>r.value/r.mu); const m=v.reduce((a,b)=>a+b,0)/v.length;
+ const sd=v.length>1?Math.sqrt(v.reduce((a,b)=>a+(b-m)**2,0)/(v.length-1)):0; return {m,sd:Math.abs(sd/m)*100,n:v.length};}
+// Table 10 lists six voltage ratios; for any other ratio Eq. (14) is used, as in the trs398 calculator.
+function table10(n){for(const t of TABLE10) if(Math.abs(t[0]-n)<=0.01) return {a:t.slice(1),exact:true};
+ return null;}
+function pickList(key){const rows=S.log.filter(r=>r.value!==null&&r.mu>0);
+ if(!rows.length) return `<div class="pick"><i>No readings in the logbook yet.</i></div>`;
+ return `<div class="pick">${rows.map(r=>`<label><input type="checkbox" data-sel="${key}" value="${r.n}" ${WS.sel[key].has(r.n)?"checked":""}> #${r.n} ${r.energy} ${r.hv>0?"+":""}${r.hv} V, ${r.disp} nC / ${r.mu.toFixed(1)} MU</label>`).join("")}</div>`;}
+const wIn=(k,cls="")=>`<input class="w ${cls}" data-ws="${k}" value="${WS[k]}">`;
+function docWS(){
+ if(!WS.chamber) WS.chamber=S.eq.sel||"PTW30013";
+ const c=CHAMBERS[WS.chamber];
+ $("doc").innerHTML=`${closeBtn}<h2>6.9. Worksheet</h2><p><b>Determination of the absorbed dose to water in a high energy photon beam</b></p>
+ <p>User: ${wIn("user","wide")} &nbsp; Date: ${new Date().toISOString().slice(0,10)}</p>
+ <h3>1. Radiation treatment unit and reference conditions for D<sub>w,Q</sub> determination</h3>
+ <table><tr><td>Accelerator: ${wIn("acc","wide")}</td><td>Nominal accelerator potential: <select class="w" data-ws="energy">${Object.entries(BEAMS).map(([k,b])=>`<option value="${k}" ${k===WS.energy?"selected":""}>${b.label}</option>`).join("")}</select></td></tr>
+ <tr><td>Nominal dose rate: ${wIn("dr")} MU/min</td><td>Beam quality, Q (TPR<sub>20,10</sub>): ${wIn("Q")}</td></tr>
+ <tr><td>Reference phantom: water</td><td>Set-up: <label class="ui"><input type="radio" name="setup" data-ws="setup" value="SSD" ${WS.setup==="SSD"?"checked":""}> SSD</label> <label class="ui"><input type="radio" name="setup" data-ws="setup" value="SAD" ${WS.setup==="SAD"?"checked":""}> SAD</label></td></tr>
+ <tr><td>Reference field size: 10 × 10 cm × cm</td><td>Reference distance: ${wIn("refDist")} cm</td></tr>
+ <tr><td>Reference depth, z<sub>ref</sub> = ${wIn("zref")} g/cm²</td><td></td></tr></table>
+ <details class="ui" style="margin:6px 0"><summary>Measure TPR<sub>20,10</sub> from your readings (optional; SCD 100 cm, 10 × 10 cm at the chamber, Table 14)</summary><p>Readings at 20 g/cm²:</p>${pickList("T20")}<p>Readings at 10 g/cm²:</p>${pickList("T10")}<p>TPR<sub>20,10</sub> = <span class="calc" id="cTPR">—</span> <button class="btn sm" id="useTPR">Use as Q</button></p></details>
+
+ <h3>2. Ionization chamber and electrometer</h3>
+ <table><tr><td>Ionization chamber model: <select class="w wide" data-ws="chamber">${Object.entries(CHAMBERS).map(([k,v])=>`<option value="${k}" ${k===WS.chamber?"selected":""}>${v.name}</option>`).join("")}</select></td><td>Serial no.: ${c.serial}</td></tr>
+ <tr><td>Chamber wall: ${c.wall}</td><td>Thickness: ${c.wallT} g/cm²</td></tr>
+ <tr><td>Waterproof sleeve: ${CERT[WS.chamber].sleeve}</td><td>Phantom window: none (vertical beam)</td></tr>
+ <tr><td>N<sub>D,w,Qo</sub> = <span class="calc">${c.ND.toFixed(5)}</span> Gy/nC</td><td>Calibration quality Q<sub>o</sub>: <sup>60</sup>Co, depth 5 g/cm²</td></tr>
+ <tr><td>P<sub>o</sub> = 101.325 kPa, T<sub>o</sub> = 20.0 °C, RH 50%</td><td>Polarizing potential V<sub>1</sub> = +300 V; calibration: corrected for polarity effect</td></tr>
+ <tr><td>User polarity: <select class="w" data-ws="userPol"><option ${WS.userPol==="+"?"selected":""}>+</option><option ${WS.userPol==="−"?"selected":""}>−</option></select></td><td>Electrometer calibrated separately: yes, k<sub>elec</sub> = ${KELEC.toFixed(4)}</td></tr></table>
+
+ <h3>3. Dosimeter reading and correction for influence quantities</h3>
+ <p>Readings at V<sub>1</sub> and user polarity (select rows):</p>${pickList("M1")}
+ <p>Ratio of dosimeter reading and monitor units: M<sub>1</sub> = <span class="calc" id="cM1">—</span> nC/MU <span class="ui" id="cM1sd"></span></p>
+ <p>(a) Pressure P = ${wIn("P")} kPa &nbsp; Temperature T = ${wIn("T")} °C &nbsp; Rel. humidity = ${wIn("RH")} %</p>
+ <p class="eq">k<sub>TP</sub> = (273.15 + T)/(273.15 + T<sub>o</sub>) · P<sub>o</sub>/P = <span class="calc" id="cKTP">—</span></p>
+ <p>(b) Electrometer calibration factor k<sub>elec</sub> = <span class="calc">${KELEC.toFixed(4)}</span> dimensionless</p>
+ <p>(c) Polarity correction. Readings at +V<sub>1</sub> (M<sub>+</sub>):</p>${pickList("Mp")}<p>Readings at −V<sub>1</sub> (M<sub>−</sub>):</p>${pickList("Mm")}
+ <p class="eq">k<sub>pol</sub> = (|M<sub>+</sub>| + |M<sub>−</sub>|)/(2M) : M<sub>+</sub> = <span class="calc" id="cMp">—</span>, M<sub>−</sub> = <span class="calc" id="cMm">—</span>, k<sub>pol</sub> = <span class="calc" id="cKpol">—</span></p>
+ <p>(d) Recombination correction (two voltage method). V<sub>1</sub> (normal) = ${wIn("V1")} V, V<sub>2</sub> (reduced) = ${wIn("V2")} V. Readings at V<sub>2</sub> (M<sub>2</sub>):</p>${pickList("M2")}
+ <p class="eq">Voltage ratio V<sub>1</sub>/V<sub>2</sub> = <span class="calc" id="cN">—</span>; M<sub>1</sub>/M<sub>2</sub> = <span class="calc" id="cRat">—</span>; pulsed beam, Table 10: a<sub>0</sub>, a<sub>1</sub>, a<sub>2</sub> = <span class="calc" id="cA">—</span></p>
+ <p class="eq">k<sub>s</sub> = a<sub>0</sub> + a<sub>1</sub>(M<sub>1</sub>/M<sub>2</sub>) + a<sub>2</sub>(M<sub>1</sub>/M<sub>2</sub>)² = <span class="calc" id="cKs">—</span> &nbsp; check, Eq. (14): <span class="calc" id="cKs14">—</span></p>
+ <p>(e) Volume averaging correction (FFF beams): <label class="ui"><input type="checkbox" data-ws="fff" ${WS.fff?"checked":""}> apply</label> SDD = ${wIn("SDD")} cm, thimble length L = ${(c.Lmm/10).toFixed(2)} cm</p>
+ <p class="eq">k<sub>vol</sub> = 1 + (0.0062Q − 0.0036)(100/SDD)² L² = <span class="calc" id="cKvol">—</span></p>
+ <p>Corrected dosimeter reading at V<sub>1</sub>: M<sub>Q</sub> = M<sub>1</sub>k<sub>TP</sub>k<sub>elec</sub>k<sub>pol</sub>k<sub>s</sub>k<sub>vol</sub> = <span class="calc" id="cMQ">—</span> nC/MU</p>
+
+ <h3>4. Absorbed dose to water at the reference depth, z<sub>ref</sub></h3>
+ <p class="eq">k<sub>Q,Qo</sub> (Eq. 34, Table 16 fit) = <span class="calc" id="cKQ">—</span></p>
+ <p class="eq">D<sub>w,Q</sub>(z<sub>ref</sub>) = M<sub>Q</sub> N<sub>D,w,Qo</sub> k<sub>Q,Qo</sub> = <span class="calc" id="cDw">—</span> Gy/MU</p>
+
+ <h3>5. Absorbed dose to water at the depth of dose maximum, z<sub>max</sub></h3>
+ <p>Depth of dose maximum: z<sub>max</sub> = ${wIn("zmax")} g/cm²</p>
+ <p>(a) SSD set-up: PDD at z<sub>ref</sub> for 10 × 10 cm: ${wIn("pdd")} %</p>
+ <p>(b) SAD set-up: TMR at z<sub>ref</sub> for 10 × 10 cm: ${wIn("tmr")}</p>
+ <p class="eq">D<sub>w,Q</sub>(z<sub>max</sub>) = <span class="calc res" id="cDmax">—</span></p>
+ <p class="ui"><button class="btn primary" id="btnEval">Evaluate my measurement</button> <span class="note">Compares your worksheet with the simulated machine and flags what influenced your result.</span></p>
+ <h3>6. Continue in the trs398 calculator</h3>
+ <p class="ui">These are your worksheet inputs and the logbook readings you selected, as a trs398 input file. Open it in the desktop app
+ (<b>Open…</b>), load it in the web app (<b>Load inputs</b>), or run <code>trs398 calibrate -i lab.toml --pdf worksheet.pdf</code>
+ for the full calculation with findings, uncertainty and a signed PDF worksheet with every reading.</p>
+ <p class="ui"><button class="btn primary" id="btnToml">Download inputs (.toml)</button> <button class="btn" id="btnCsv">Download logbook (.csv)</button></p>
+ <details class="ui"><summary>Show the input file</summary><textarea class="export" id="tomlText" readonly></textarea></details>`;
+ document.querySelectorAll("[data-ws]").forEach(inp=>{inp.addEventListener(inp.type==="checkbox"||inp.tagName==="SELECT"||inp.type==="radio"?"change":"input",e=>{
+   const k=inp.dataset.ws; WS[k]=inp.type==="checkbox"?inp.checked:inp.value;
+   if(k==="chamber"||k==="energy"){if(k==="energy"&&BEAMS[WS.energy].fff)WS.fff=true; docWS();return;} wsCalc();});});
+ document.querySelectorAll("[data-sel]").forEach(cb=>cb.onchange=()=>{const set=WS.sel[cb.dataset.sel]; cb.checked?set.add(+cb.value):set.delete(+cb.value); wsCalc();});
+ $("useTPR").onclick=()=>{const v=wsCalc().tpr; if(v){WS.Q=v.toFixed(3);docWS();}};
+ $("btnEval").onclick=()=>{S.evaluated=true;openDoc("eval");};
+ $("btnToml").onclick=()=>download(`lab_${BEAMS[WS.energy].label.replace(/\s+/g,"")}_${new Date().toISOString().slice(0,10)}.toml`,exportToml(),"application/toml");
+ $("btnCsv").onclick=()=>download(`lab_logbook_${new Date().toISOString().slice(0,10)}.csv`,logbookCsv(),"text/csv");
+ wsCalc();
+}
+function wsCalc(){
+ const c=CHAMBERS[WS.chamber]; const o={};
+ const num=k=>{const v=parseFloat(String(WS[k]).replace(",","."));return isFinite(v)?v:null;};
+ const s20=stats(rowsOf(WS.sel.T20)), s10=stats(rowsOf(WS.sel.T10)); o.tpr=(s20&&s10)?Math.abs(s20.m/s10.m):null; $("cTPR").textContent=fmt(o.tpr,4);
+ const s1=stats(rowsOf(WS.sel.M1)); o.M1=s1?Math.abs(s1.m):null; $("cM1").textContent=fmt(o.M1,5); $("cM1sd").textContent=s1?`(n = ${s1.n}, relative SD ${s1.sd.toFixed(3)}%)`:"";
+ const T=num("T"),P=num("P"); o.kTP=(T!==null&&P)?(273.15+T)/(273.15+20)*101.325/P:null; $("cKTP").textContent=fmt(o.kTP,4);
+ const sp=stats(rowsOf(WS.sel.Mp)), sm=stats(rowsOf(WS.sel.Mm));
+ o.Mp=sp?Math.abs(sp.m):null; o.Mm=sm?Math.abs(sm.m):null; $("cMp").textContent=fmt(o.Mp,5); $("cMm").textContent=fmt(o.Mm,5);
+ const Mref=WS.userPol==="+"?o.Mp:o.Mm; o.kpol=(o.Mp&&o.Mm)?(o.Mp+o.Mm)/(2*Mref):null; $("cKpol").textContent=fmt(o.kpol,4);
+ const V1=num("V1"),V2=num("V2"); const s2=stats(rowsOf(WS.sel.M2)); o.n=(V1&&V2)?Math.abs(V1/V2):null; o.rat=(o.M1&&s2)?o.M1/Math.abs(s2.m):null;
+ $("cN").textContent=fmt(o.n,3); $("cRat").textContent=fmt(o.rat,5);
+ const t10=o.n?table10(o.n):null; $("cA").textContent=t10?t10.a.map(v=>v.toFixed(3)).join(", "):(o.n?"ratio not in Table 10: k_s from Eq. (14)":"—");
+ o.ks13=(t10&&o.rat)?t10.a[0]+t10.a[1]*o.rat+t10.a[2]*o.rat*o.rat:null; o.ks14=(o.n&&o.rat)?(o.n-1)/(o.n-o.rat):null;
+ o.ks=o.ks13??o.ks14; if(o.ks!==null&&(!isFinite(o.ks)||o.ks<=0)) o.ks=null; $("cKs").textContent=fmt(o.ks13,4); $("cKs14").textContent=fmt(o.ks14,4);
+ const Q=num("Q"), SDD=num("SDD"); o.kvol=WS.fff?((Q&&SDD)?1+(0.0062*Q-0.0036)*Math.pow(100/SDD,2)*Math.pow(c.Lmm/10,2):null):1; $("cKvol").textContent=fmt(o.kvol,4);
+ o.MQ=(o.M1&&o.kTP&&o.kpol&&o.ks&&o.kvol)?o.M1*o.kTP*KELEC*o.kpol*o.ks*o.kvol:null; $("cMQ").textContent=fmt(o.MQ,5);
+ o.kQ=Q?kQcalc(c.a,c.b,Q):null; $("cKQ").textContent=fmt(o.kQ,4);
+ o.Dw=(o.MQ&&o.kQ)?o.MQ*c.ND*o.kQ:null; $("cDw").textContent=fmt(o.Dw,6);
+ const pdd=num("pdd"),tmr=num("tmr");
+ o.Dmax=o.Dw?(WS.setup==="SSD"?(pdd?100*o.Dw/pdd:null):(tmr?o.Dw/tmr:null)):null;
+ $("cDmax").textContent=o.Dmax?`${o.Dmax.toFixed(6)} Gy/MU = ${(o.Dmax*100).toFixed(3)} cGy/MU`:"—";
+ if($("tomlText")) $("tomlText").value=exportToml();
+ S.wsOut=o; return o;
+}
+// ---------- evaluation ----------
+function docEval(){
+ const o=S.wsOut||{}; const c=CHAMBERS[WS.chamber]; const B=BEAMS[WS.energy]; const flags=[];
+ const add=(t,cls="")=>flags.push(`<div class="flag ${cls}">${t}</div>`);
+ const rows=rowsOf(WS.sel.M1);
+ const O=S.L.O, rRef=10*(100+B.dmax)/100;
+ const truthMax=WS.setup==="SSD"?O:O*Sp(B,10)/Sp(B,rRef)*Math.pow((100+B.dmax)/100,2);
+ const idealRef=WS.setup==="SSD"?O*PDD(B,10,10,100)/100:truthMax*TMR(B,10,10);
+ let html=`${closeBtn}<h2>Evaluation of your measurement</h2>`;
+ if(!o.Dmax){const miss=[["M<sub>1</sub> readings",o.M1],["k<sub>TP</sub> (T and P)",o.kTP],["k<sub>pol</sub> (M<sub>+</sub> and M<sub>−</sub> readings)",o.kpol],["k<sub>s</sub> (V<sub>1</sub>, V<sub>2</sub> ≠ V<sub>1</sub>, M<sub>2</sub> readings)",o.ks&&isFinite(o.ks)],["k<sub>vol</sub> (Q and SDD)",o.kvol],["k<sub>Q</sub> (beam quality Q)",o.kQ],[WS.setup==="SSD"?"PDD(z<sub>ref</sub>)":"TMR(z<sub>ref</sub>)",WS.setup==="SSD"?WS.pdd:WS.tmr]].filter(x=>!x[1]).map(x=>x[0]);
+  html+=`<div class="flag bad">The worksheet is incomplete. Still needed: ${miss.join(", ")}.</div><p class="ui"><button class="btn" onclick="openDoc('ws')">Back to worksheet</button></p>`;$("doc").innerHTML=html;return;}
+ const dev=(o.Dmax/truthMax-1)*100;
+ html+=`<table><tr><th>Your result</th><td class="res">${(o.Dmax*100).toFixed(3)} cGy/MU</td></tr>
+ <tr><th>Simulated machine, true value for your set-up (${WS.setup})</th><td>${(truthMax*100).toFixed(3)} cGy/MU</td></tr>
+ <tr><th>Your error</th><td><b>${dev>=0?"+":""}${dev.toFixed(2)}%</b></td></tr>
+ <tr><th>True machine output vs. 1.000 cGy/MU convention</th><td>${((O/0.01-1)*100>=0?"+":"")+((O/0.01-1)*100).toFixed(2)}% (this is what a correct calibration should report)</td></tr></table>`;
+ let verdictAt=flags.length;
+ // consistency checks
+ const snaps=rows.map(r=>r.snap).filter(Boolean);
+ if(!rows.length) add("No M<sub>1</sub> readings were selected.","bad");
+ if(rows.length&&rows.length<3) add("Fewer than three readings were used for M<sub>1</sub>; reproducibility cannot be judged (§4.4.2).");
+ const sd=stats(rows); if(sd&&sd.n>1&&sd.sd>0.1) add(`Relative SD of M<sub>1</sub> readings is ${sd.sd.toFixed(2)}%. Look for drift, unstabilised readings or leakage (§4.4.2).`,"warn");
+ if(rows.some(r=>r.energy!==WS.energy)) add("Some M<sub>1</sub> readings were taken in a different energy from the worksheet.","bad");
+ if(rows.some(r=>r.hv!==(WS.userPol==="+"?1:-1)*Math.abs(parseFloat(WS.V1)))) add("Some M<sub>1</sub> readings were not taken at V<sub>1</sub> with the user polarity.","bad");
+ if(rowsOf(WS.sel.Mm).some(r=>r.hv>0)) add("A reading chosen for M<sub>−</sub> was taken at positive polarity.","bad");
+ if(rowsOf(WS.sel.M2).some(r=>Math.abs(r.hv)!==Math.abs(parseFloat(WS.V2)))) add("A reading chosen for M<sub>2</sub> was not taken at V<sub>2</sub>.","bad");
+ if(snaps.some(s=>s.chamber!==WS.chamber)) add("The readings came from a different chamber than the one on the worksheet, so N<sub>D,w</sub> and k<sub>Q</sub> do not match.","bad");
+ if(snaps.some(s=>s.damaged)) add("The chamber had water in its cavity during these readings. The data are invalid.","bad");
+ if(c.refClass===false) add(`The ${c.name} is not a reference-class chamber in TRS-398 Rev.1: use it for reference dosimetry only if no reference-class chamber is available.`,"warn");
+ const ageY=(Date.now()-new Date(CERT[WS.chamber].date))/(365.25*864e5); if(ageY>2) add(`The calibration certificate is ${ageY.toFixed(1)} years old; recalibration is due (typical 2-year cycle, Table 3).`,"warn");
+ if(snaps.length){
+  const avg=k=>snaps.reduce((a,s)=>a+s[k],0)/snaps.length;
+  const dep=avg("depth"),ssd=avg("ssd");
+  if(Math.abs(dep-10)>0.05) add(`True depth of the cavity centre was ${dep.toFixed(2)} cm, not 10.00 cm.`,Math.abs(dep-10)>0.2?"bad":"warn");
+  if(WS.setup==="SSD"&&Math.abs(ssd-100)>0.05) add(`True SSD was ${ssd.toFixed(2)} cm for an SSD set-up (inverse square alone gives ${(((100+B.dmax)**2/(ssd+B.dmax)**2-1)*100).toFixed(2)}% at z<sub>max</sub>).`,"bad");
+  if(WS.setup==="SAD"&&Math.abs(avg("f")-100)>0.05) add(`Chamber was ${avg("f").toFixed(2)} cm from the source for an SAD set-up.`,"bad");
+  if(snaps.some(s=>Math.abs(s.jawX-10)>0.05||Math.abs(s.jawY-10)>0.05)) add(`Field was ${snaps[0].jawX.toFixed(1)} × ${snaps[0].jawY.toFixed(1)} cm, not 10 × 10 cm.`,"bad");
+  if(snaps.some(s=>Math.abs(s.gantry)>0.05||Math.abs(s.coll)>0.05)) add(`Gantry/collimator were ${snaps[0].gantry}°/${snaps[0].coll}°, not 0°.`,"warn");
+  const off=Math.hypot(avg("xIso"),avg("yIso"))*10; if(off>1) add(`Chamber centre was ${off.toFixed(1)} mm off the beam axis${B.fff?"; this matters in an FFF beam":""}.`,"warn");
+  if(WS.setup==="SSD"&&(WS.refDist!=="100")) add("Reference distance on the worksheet should be SSD = 100 cm for an SSD set-up.","warn");
+  const Tc=avg("Tcav"),Pt=avg("P"),T=parseFloat(WS.T),P=parseFloat(WS.P);
+  if(Math.abs(T-Tc)>0.15) add(`You entered T = ${T} °C, but the air in the cavity was ${Tc.toFixed(2)} °C during the readings. ${Math.abs(S.env.Troom-T)<0.2?"This looks like the room temperature; TRS-398 uses the phantom water temperature (§4.4.3.1, footnote 20).":"Was the chamber in thermal equilibrium?"} Effect: ${(((273.15+T)/(273.15+Tc)-1)*100).toFixed(2)}%.`,"warn");
+  if(Math.abs(P-Pt)>0.05) add(`You entered P = ${P} kPa; the barometer read ${Pt.toFixed(2)} kPa. Effect: ${((Pt/P-1)*100).toFixed(2)}%.`,"warn");
+  const st=avg("stab"); if(Math.abs(st)>0.0005) add(`Chamber charge equilibrium was not reached after the last HV change: readings were biased by ${(st*100).toFixed(2)}%. Pre-irradiate with ≥10 Gy (§4.4.2).`,"warn");
+  const nf=avg("nonFrac"); if(Math.abs(nf)>0.0005) add(`Non-radiation current (leakage, warm-up drift or HV settling transient) contributed ${(nf*100).toFixed(2)}% of the charge. TRS-398 expects &lt;0.1% (§4.4.2).`,"warn");
+  if(snaps.some(s=>s.warm<600)) add("Some readings were taken before the electrometer had warmed up.","warn");
+  // factor comparison
+  const kpolT=1/avg("pol"), ksT=avg("kst"), kvT=avg("kvolT"), kTPt=avg("kTPt"), kQt=avg("kQt");
+  const row=(n,u,t)=>`<tr><td>${n}</td><td>${fmt(u,4)}</td><td>${fmt(t,4)}</td><td>${(u&&t)?((u/t-1)*100).toFixed(2)+"%":"—"}</td></tr>`;
+  html+=`<h3>Correction factors: yours vs. the physics in the simulation</h3><table><tr><th>Factor</th><th>Worksheet</th><th>True during M<sub>1</sub></th><th>Effect on D<sub>w</sub></th></tr>
+   ${row("k<sub>TP</sub>",o.kTP,kTPt)}${row("k<sub>pol</sub>",o.kpol,kpolT)}${row("k<sub>s</sub>",o.ks,ksT)}${row("k<sub>vol</sub>",o.kvol,kvT)}${row("k<sub>Q</sub>",o.kQ,kQt)}</table>
+   <p class="ui note">k<sub>s</sub> from the two-voltage method is exact in this simulation when 1/M is linear in 1/V (Eq. 14); Eq. (13) agrees to about 0.1%. Differences in k<sub>pol</sub> and k<sub>s</sub> also absorb reading noise (0.08% linac output fluctuation per delivery).</p>`;
+  if(!B.fff&&WS.fff) add("k<sub>vol</sub> was applied to a flattened beam; TRS-398 applies it only to FFF beams.","warn");
+  if(B.fff&&!WS.fff) add("This is an FFF beam: apply k<sub>vol</sub> (§4.4.3.5).","bad");
+  const Dtrue=avg("Dc"); const chain=(o.Dw/Dtrue-1)*100, setup=(Dtrue/idealRef-1)*100;
+  const pddB=PDD(B,10,10,100), tmrB=TMR(B,10,10);
+  const conv=WS.setup==="SSD"?(pddB/parseFloat(WS.pdd)-1)*100:(tmrB/parseFloat(WS.tmr)-1)*100;
+  html+=`<h3>Where your error came from</h3><table>
+   <tr><td>Measurement chain (reading → D<sub>w</sub> at the point where the chamber actually was)</td><td>${chain>=0?"+":""}${chain.toFixed(2)}%</td></tr>
+   <tr><td>Set-up (dose at the actual chamber position vs. at the correct reference point)</td><td>${setup>=0?"+":""}${setup.toFixed(2)}%</td></tr>
+   <tr><td>Depth-dose conversion (${WS.setup==="SSD"?"PDD":"TMR"} entered vs. beam data ${WS.setup==="SSD"?pddB.toFixed(1)+"%":tmrB.toFixed(3)})</td><td>${conv>=0?"+":""}${conv.toFixed(2)}%</td></tr></table>`;
+  if(Math.abs(parseFloat(WS.Q)-B.tpr)>0.005) add(`Q = ${WS.Q} differs from the commissioned TPR<sub>20,10</sub> of ${B.tpr.toFixed(3)}.`,"warn");
+  if(Math.abs(parseFloat(WS.zmax)-B.dmax)>0.05) add(`z<sub>max</sub> entered (${WS.zmax}) differs from the beam data (${B.dmax}).`,"warn");
+ } else if(rows.length) add("The selected M<sub>1</sub> rows contain no irradiation.","bad");
+ const nIssues=flags.length-verdictAt; const sev=flags.slice(verdictAt).sort((x,y)=>(y.includes("flag bad")-x.includes("flag bad")));
+ let verdict;
+ if(Math.abs(dev)<=0.3&&!nIssues) verdict=`<div class="flag good">Your result agrees with the true output within 0.3%, well inside the ~1.0% combined standard uncertainty of Table 17, and no procedural issues were found.</div>`;
+ else if(Math.abs(dev)<=0.3) verdict=`<div class="flag">Your number is within 0.3% of the true output, but ${nIssues} issue${nIssues>1?"s were":" was"} found. Errors of opposite sign have cancelled; the result would not be reproducible.</div>`;
+ else if(Math.abs(dev)<=1) verdict=`<div class="flag">Your result is within 1% of the true value. The items below are avoidable contributions.</div>`;
+ else verdict=`<div class="flag bad">Your result differs from the true value by more than 1%. The items below explain why.</div>`;
+ html+=`<h3>Findings</h3>${verdict}${sev.join("")}<p class="ui"><button class="btn" onclick="openDoc('ws')">Back to worksheet</button></p>`;
+ $("doc").innerHTML=html;
+}
+
+// ===================== EXPORT TO THE CALCULATOR =====================
+// <export> labToml is a pure function (no page state), tested with Node in the trs398 test suite.
+function labToml(x){
+ const {ws,log,beam,chamber,kelec,when,expected}=x;
+ const num=v=>{const n=parseFloat(String(v??"").replace(",","."));return isFinite(n)?n:null;};
+ const str=v=>JSON.stringify(String(v??"")); // a JSON string is a valid TOML basic string
+ const pick=key=>log.filter(r=>ws.sel[key].has(r.n)&&r.value!==null&&r.mu>0);
+ const m1=pick("M1"),mp=pick("Mp"),mm=pick("Mm"),m2=pick("M2"),all=[...m1,...mp,...mm,...m2];
+ const mu=(m1[0]||all[0]||{mu:100}).mu;
+ const scaled=all.some(r=>Math.abs(r.mu-mu)>1e-6);
+ const list=rows=>"["+rows.map(r=>+(r.value*mu/r.mu).toFixed(6)).join(", ")+"]";
+ const L=[`# Exported from the TRS-398 photon output lab (training simulation), ${when.toISOString().slice(0,16).replace("T"," ")} UTC.`,
+  "# Open it in the trs398 desktop or web app, or run: trs398 calibrate -i <this file> --pdf worksheet.pdf"];
+ if(scaled) L.push(`# The selected readings were taken with different MU; each is scaled to ${mu} MU.`);
+ if(ws.fff&&!beam.fff) L.push("# The worksheet applied k_vol to a flattened beam; the calculator applies it to FFF beams only.");
+ if(!ws.fff&&beam.fff) L.push("# The worksheet did not apply k_vol to this FFF beam; the calculator does.");
+ if(!m1.length) L.push("# No M1 readings were selected on the worksheet.");
+ L.push("","[unit]",`accelerator = ${str(ws.acc)}`,`nominal_energy = ${str(beam.label)}`,`fff = ${!!beam.fff}`);
+ const Q=num(ws.Q); if(Q!==null) L.push(`tpr2010 = ${Q}`);
+ L.push(`setup = ${str(ws.setup)}`,`distance_cm = ${num(ws.refDist)??100}`,"field_size_cm = 10.0",`z_ref = ${num(ws.zref)??10}`);
+ const dr=num(ws.dr); if(dr!==null) L.push(`nominal_dose_rate = ${dr}`);
+ L.push(`user = ${str(ws.user)}`,`date = ${str(when.toISOString().slice(0,10))}`);
+ L.push("","[chamber]",`chamber = ${str(chamber.name)}`,`chamber_serial = ${str(chamber.serial)}`,
+  `electrometer = "Reference-class electrometer"`,`electrometer_serial = "7719"`,`ndw = ${chamber.ND}`,`reading_unit = "nC"`,
+  `calibration_quality = "Co-60"`,"t0_c = 20.0","p0_kpa = 101.325",`user_polarity = ${str(ws.userPol==="+"?"+":"-")}`,`k_elec = ${kelec}`);
+ if(beam.fff){L.push(`cavity_length_cm = ${+(chamber.Lmm/10).toFixed(4)}`); const sdd=num(ws.SDD); if(sdd) L.push(`sdd_cm = ${sdd}`);}
+ L.push("","[readings]",`readings = ${list(m1)}`,`monitor_units = ${mu}`);
+ const T=num(ws.T),P=num(ws.P),RH=num(ws.RH);
+ if(T!==null) L.push(`temperature_c = ${T}`); if(P!==null) L.push(`pressure = ${P}`,`pressure_unit = "kPa"`); if(RH!==null) L.push(`humidity_pct = ${RH}`);
+ if(mp.length&&mm.length) L.push("","[polarity]",`readings_plus = ${list(mp)}`,`readings_minus = ${list(mm)}`);
+ const V1=num(ws.V1),V2=num(ws.V2);
+ if(m2.length&&V1&&V2) L.push("","[recombination]",`v1 = ${Math.abs(V1)}`,`v2 = ${Math.abs(V2)}`,`readings_v2 = ${list(m2)}`,`beam_type = "pulsed"`);
+ L.push("","[dose_max]");
+ const pdd=num(ws.pdd),tmr=num(ws.tmr),zmax=num(ws.zmax);
+ if(ws.setup==="SSD"&&pdd!==null) L.push(`pdd_zref = ${pdd}`); if(ws.setup==="SAD"&&tmr!==null) L.push(`tmr_zref = ${tmr}`);
+ if(zmax!==null) L.push(`z_max = ${zmax}`);
+ L.push(`expected_cgy_per_mu = ${expected}`,"tolerance_pct = 2.0");
+ return L.join("\n")+"\n";
+}
+// </export>
+function expectedCgyPerMU(){const B=BEAMS[WS.energy]; if(WS.setup==="SSD") return 1.0;
+ const rRef=10*(100+B.dmax)/100; return +(100*Sp(B,10)/Sp(B,rRef)*Math.pow((100+B.dmax)/100,2)).toFixed(3);}
+function exportToml(){return labToml({ws:WS,log:S.log,beam:BEAMS[WS.energy],chamber:CHAMBERS[WS.chamber],kelec:KELEC,when:new Date(),expected:expectedCgyPerMU()});}
+function logbookCsv(){const head="number,time,beam,dose_rate_mu_per_min,mu,hv_v,range,reading_nc,integration_s";
+ return [head,...S.log.map(r=>[r.n,r.time,BEAMS[r.energy].label,r.dr,r.mu.toFixed(1),r.hv,r.range,r.value??"OVER",r.integ.toFixed(0)].join(","))].join("\n")+"\n";}
+function download(name,text,type){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1000);}
+if(LIB) $("libver").textContent=`trs398 ${LIB.version} data`;
+
+// ===================== LOOP =====================
+let last=performance.now(), acc=0;
+function loop(){const now=performance.now(); let dt=Math.min(0.5,(now-last)/1000)*S.speed; last=now;
+ const n=Math.ceil(dt/0.1); for(let i=0;i<n;i++) physics(dt/n);
+ render();}
+fillEnergy(); renderChamberList(); renderLog(); render();
+setInterval(loop,100);
+msg("Start in the vault. Plan: warm up the electrometer, set up the phantom, then measure at the console.");
+</script></body></html>

@@ -389,6 +389,8 @@ class App:
         examples["menu"] = menu
         examples.pack(side="left", padx=(0, 6))
         ttk.Button(toolbar, text="New", command=self.clear).pack(side="left")
+        ttk.Separator(toolbar, orient="vertical").pack(side="left", fill="y", padx=10)
+        ttk.Button(toolbar, text="Output lab…", command=self.open_lab).pack(side="left")
 
         body = ttk.Panedwindow(root, orient="horizontal")
         body.pack(fill="both", expand=True, padx=10, pady=8)
@@ -447,6 +449,8 @@ class App:
         file.add_command(label="Quit", command=self.root.destroy)
         bar.add_cascade(label="File", menu=file)
         helpm = tk.Menu(bar, tearoff=False)
+        helpm.add_command(label="Photon output lab (training)…", command=self.open_lab)
+        helpm.add_separator()
         helpm.add_command(label="About", command=self.about)
         bar.add_cascade(label="Help", menu=helpm)
         self.root.config(menu=bar)
@@ -1009,6 +1013,20 @@ class App:
     def clear(self) -> None:
         self.path = None
         self.set_values(form_defaults(self.mode))
+
+    def open_lab(self) -> Path | None:
+        """Open the photon output lab, a training simulation, in the browser."""
+        from tkinter import messagebox
+
+        from .lab import open_lab
+
+        try:
+            path = open_lab()
+        except Exception as exc:  # noqa: BLE001
+            messagebox.showerror("Could not open the lab", str(exc), parent=self.root)
+            return None
+        self.status.set("Output lab opened in your browser. Open its downloaded inputs here with Open….")
+        return path
 
     def about(self) -> None:
         from tkinter import messagebox
