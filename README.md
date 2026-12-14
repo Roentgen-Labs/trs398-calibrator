@@ -25,6 +25,9 @@ a **PDF worksheet with every meter reading**, ready to sign, with your hospital'
 It runs as a **desktop app**, a **command-line tool** (guided wizard or input file), a **Streamlit web app**
 and a **Python library**. The core, the desktop app and the PDF writer use only the Python standard library.
 
+**Use it in your browser, with nothing to install: <https://roentgen-labs.github.io/trs398-calibrator/>.** The
+calculator and the output lab run on your computer, in the page: your readings are not sent anywhere.
+
 | Desktop app | PDF worksheet |
 |---|---|
 | ![Desktop app, photon beam](docs/images/desktop-app.png) ![Desktop app, electron beam](docs/images/desktop-app-electron.png) | ![PDF worksheet, page 1](docs/images/pdf-worksheet.png) |
@@ -181,6 +184,12 @@ The app has five tabs:
 
 You can load a TOML/JSON input file into it. To deploy on Streamlit Community Cloud, use `streamlit_app.py`
 as the entry point.
+
+The same app runs in the browser on the [project site](https://roentgen-labs.github.io/trs398-calibrator/), with no
+server: [stlite](https://github.com/whitphx/stlite) runs Streamlit on Pyodide, and the page installs this package from a
+wheel built from the repository. `python tools/build_site.py` builds the site into `_site/` (view it with
+`python -m http.server -d _site`); `.github/workflows/pages.yml` builds it for every pull request and publishes it from
+`main`.
 
 ### Photon output lab (training)
 
