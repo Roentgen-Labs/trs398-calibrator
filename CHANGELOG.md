@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**New: the project site, <https://roentgen-labs.github.io/trs398-calibrator/>**
+
+- The web app runs in the browser, with nothing to install and no server: the calculation happens on your computer and
+  your readings are not sent anywhere. All five tabs work, with the PDF, HTML and JSON downloads and your logo.
+- The photon output lab, and a home page with what the calculator covers and how to install it.
+- `python tools/build_site.py` builds the site; the `pages` workflow builds it for every pull request and publishes it
+  from `main`.
+
 ## 1.4.0 — 2026-12-13
 
 **New: the photon output lab**, a training simulation of a TRS-398 photon output calibration

@@ -37,7 +37,8 @@ trs398 = "trs398.cli:main"
 trs398-gui = "trs398.gui:main"
 
 [project.urls]
-Homepage = "https://github.com/Roentgen-Labs/trs398-calibrator"
+Homepage = "https://roentgen-labs.github.io/trs398-calibrator/"
+Source = "https://github.com/Roentgen-Labs/trs398-calibrator"
 Issues = "https://github.com/Roentgen-Labs/trs398-calibrator/issues"
 
 [tool.setuptools.dynamic]

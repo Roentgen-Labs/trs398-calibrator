@@ -15,3 +15,6 @@ venv/
 
 # Generated reports
 /reports/
+
+# GitHub Pages build (tools/build_site.py)
+/_site/
