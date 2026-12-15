@@ -27,6 +27,7 @@ and a **Python library**. The core, the desktop app and the PDF writer use only 
 
 **Use it in your browser, with nothing to install: <https://roentgen-labs.github.io/trs398-calibrator/>.** The
 calculator and the output lab run on your computer, in the page: your readings are not sent anywhere.
+To use the desktop app offline on Windows, without Python, **[download `trs398.exe`](#download)**.
 
 | Desktop app | PDF worksheet |
 |---|---|
@@ -63,6 +64,21 @@ the change for your chamber.
 | Uncertainty of D<sub>w,Q</sub> (k = 1), ⁶⁰Co calibration | 1.6 % cylindrical, 2.1 % plane-parallel | **1.1 %** and **1.2 %** (Table 24) |
 | … electron-beam calibration | 1.4 % | **0.8 %** and **0.9 %** (Table 25) |
 
+## Download
+
+**Windows 10 and 11: [download `trs398.exe`](https://github.com/Roentgen-Labs/trs398-calibrator/releases/latest/download/trs398.exe)**,
+the desktop app in one file. There is nothing else to install (no Python, no administrator rights), and it works
+offline. Double-click it to start. **Output lab…** in the app opens the photon output lab in your browser, and a
+calibration input file (TOML or JSON) dropped on the program opens in the app.
+
+The program is not code-signed, so Windows may say that it protected your PC from an unrecognized app: click
+**More info**, then **Run anyway**. The [latest release](https://github.com/Roentgen-Labs/trs398-calibrator/releases/latest)
+has the release notes, the Python wheel, the source code and `SHA256SUMS.txt`: compare it with
+`Get-FileHash trs398.exe` in PowerShell to check your download.
+
+The program is the desktop app only. For the command line, the web app and the Python library, install the package
+below, on Windows, macOS or Linux.
+
 ## Install
 
 ```bash
@@ -88,6 +104,8 @@ app also needs the `python3-tk` package). Streamlit is needed only for the web a
 ```console
 $ trs398 gui                      # or: trs398-gui, or: trs398 gui my_inputs.toml
 ```
+
+On Windows, the [downloaded `trs398.exe`](#download) is the same app.
 
 Choose **Photon beam** or **Electron beam** at the top left; each keeps its own worksheet. The form follows the Rev.1 worksheet in four tabs: beam & set-up, chamber & electrometer, readings, and
 dose & options. The readings tab has a grid for M1 at +V1, M2 at −V1 and M3 at V2, and up to five temperature

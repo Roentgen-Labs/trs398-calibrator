@@ -64,3 +64,18 @@ def test_refuses_a_wheel_of_another_version(tmp_path):
     wheel.write_bytes(b"")
     with pytest.raises(ValueError, match="not a wheel of trs398"):
         build_site.build(tmp_path / "_site", wheel)
+
+
+def test_home_page_offers_the_windows_program_of_the_latest_release(site):
+    page = (site / "index.html").read_text(encoding="utf-8")
+    assert build_site.RELEASE_URL == f"{build_site.REPO_URL}/releases/latest"
+    assert build_site.DOWNLOAD_URL == f"{build_site.RELEASE_URL}/download/trs398.exe"
+    assert f'href="{build_site.DOWNLOAD_URL}"' in page
+    assert f'href="{build_site.RELEASE_URL}"' in page
+
+
+def test_home_page_anchors_lead_to_sections(site):
+    page = (site / "index.html").read_text(encoding="utf-8")
+    anchors = set(re.findall(r'href="#([^"]+)"', page))
+    assert "download" in anchors
+    assert anchors <= set(re.findall(r'id="([^"]+)"', page))
