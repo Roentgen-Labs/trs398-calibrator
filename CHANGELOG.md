@@ -10,6 +10,16 @@
 - `python tools/build_site.py` builds the site; the `pages` workflow builds it for every pull request and publishes it
   from `main`.
 
+**New: a Windows program to download**
+
+- `trs398.exe`, the desktop app in one file, on the [Releases page](https://github.com/Roentgen-Labs/trs398-calibrator/releases/latest):
+  no Python and no installation, and it works offline. **Output lab…** opens the output lab, and an input file dropped
+  on the program opens in it. The README and the site link to the latest one.
+- The `release` workflow builds it, the wheel and the sdist when a version tag (`v1.4.0`) is pushed, checks that the
+  program carries the data tables and the lab and that it opens, and publishes them as a GitHub Release with
+  SHA-256 checksums and this file's section for the version as the notes. `packaging/trs398.spec` builds the program
+  locally with PyInstaller.
+
 ## 1.4.0 — 2026-12-13
 
 **New: the photon output lab**, a training simulation of a TRS-398 photon output calibration

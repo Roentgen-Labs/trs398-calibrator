@@ -1,0 +1,117 @@
+name: release
+
+# Builds the Windows program (trs398.exe: the desktop app in one file, packaging/trs398.spec), the wheel and the
+# sdist, and publishes them as a GitHub Release with the version's CHANGELOG.md section as the notes.
+#
+# - Pushing a tag v<version> publishes that version. The tag must match trs398.__version__, and CHANGELOG.md must
+#   have a section for it.
+# - Run by hand (Actions → release → Run workflow): with a tag, (re)publishes the release of that existing tag;
+#   without one, only builds the files, which are kept as the run's artifact.
+# - Pull requests that change the packaging build and check the files without publishing anything.
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths:
+      - ".github/workflows/release.yml"
+      - "packaging/**"
+      - "tools/release_notes.py"
+      - "pyproject.toml"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to publish, e.g. v1.4.0. Leave empty to build the files only."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref }}
+  cancel-in-progress: false
+
+env:
+  # The tag to publish; empty when nothing is published (pull requests, runs by hand without a tag).
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag }}
+  PYINSTALLER: "6.22.3"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG || github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+      - name: Check the tag and write the release notes
+        shell: bash
+        run: |
+          if [ -n "$TAG" ]; then
+            python tools/release_notes.py --tag "$TAG" --out release-notes.md
+          else
+            python tools/release_notes.py --out release-notes.md
+          fi
+          cat release-notes.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Install the build tools
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "pyinstaller==$env:PYINSTALLER" build
+      - name: Build the wheel and the sdist
+        run: python -m build --outdir dist
+      - name: Build trs398.exe
+        run: pyinstaller --noconfirm --clean --distpath dist --workpath build/pyinstaller packaging/trs398.spec
+      - name: Check trs398.exe (contents, and that the app opens)
+        run: |
+          $version = python -c "import sys; sys.path.insert(0, 'src'); import trs398; print(trs398.__version__)"
+          ./packaging/check_exe.ps1 -Exe dist/trs398.exe -Version $version
+      - name: Checksums
+        shell: bash
+        working-directory: dist
+        run: |
+          sha256sum trs398.exe trs398-*.whl trs398-*.tar.gz > SHA256SUMS.txt
+          cat SHA256SUMS.txt
+          ls -l
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-files
+          path: |
+            dist/trs398.exe
+            dist/trs398-*.whl
+            dist/trs398-*.tar.gz
+            dist/SHA256SUMS.txt
+            release-notes.md
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' || inputs.tag != ''
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+      - name: Publish the GitHub Release
+        run: |
+          version="${TAG#v}"
+          files=(dist/trs398.exe dist/trs398-*.whl dist/trs398-*.tar.gz dist/SHA256SUMS.txt)
+          ls -l "${files[@]}"
+          prerelease=()
+          [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || prerelease=(--prerelease)
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${files[@]}" --clobber
+            gh release edit "$TAG" --title "trs398 $version" --notes-file release-notes.md
+          else
+            gh release create "$TAG" "${files[@]}" --verify-tag --title "trs398 $version" \
+              --notes-file release-notes.md "${prerelease[@]}"
+          fi
+          gh release view "$TAG" --json url --jq .url >> "$GITHUB_STEP_SUMMARY"

@@ -124,6 +124,7 @@ footer p{margin:.3rem 0}
     <div class="actions">
       <a class="btn primary" href="app/">Open the calculator</a>
       <a class="btn ghost" href="lab/">Try the photon output lab</a>
+      <a class="btn ghost" href="#download">Download for Windows</a>
     </div>
     <p class="meta">Free and open source (MIT) · version {{version}} · nothing to install, and your readings stay in your browser</p>
   </div>
@@ -229,10 +230,22 @@ footer p{margin:.3rem 0}
 
     <section aria-labelledby="install">
       <h2 id="install">Install it on your computer</h2>
-      <p class="sub">For offline use, the desktop app, the command line and the Python library. The core, the desktop
-        app and the PDF writer need only Python 3.11 or newer.</p>
+      <p class="sub">For offline use: the desktop app, the command line and the Python library.</p>
       <div class="split">
         <div>
+          <h3 id="download">Windows: download the desktop app</h3>
+          <p>One file, <code>trs398.exe</code>, for Windows 10 and 11. There is nothing else to install (no Python, no
+            administrator rights), it works offline, and <strong>Output lab…</strong> in the app opens the output lab.</p>
+          <div class="actions">
+            <a class="btn primary" href="{{download_url}}">Download trs398.exe</a>
+            <a href="{{release_url}}">Release notes and checksums</a>
+          </div>
+          <p class="sub" style="margin-top:1rem;font-size:.9rem">The program is not code-signed, so Windows may say that
+            it protected your PC from an unrecognized app: click <strong>More info</strong>, then
+            <strong>Run anyway</strong>.</p>
+          <h3>With Python, on any system</h3>
+          <p>The command line, the web app and the Python library as well. The core, the desktop app and the PDF writer
+            need only Python 3.11 or newer.</p>
           <pre><code>pip install "trs398[app] @ git+{{repo_url}}"</code></pre>
           <div class="steps">
             <div>

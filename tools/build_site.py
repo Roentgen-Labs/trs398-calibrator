@@ -2,7 +2,7 @@
 
 The site has no server. Everything runs in the visitor's browser:
 
-- ``index.html``: the home page.
+- ``index.html``: the home page. Its download link points to the Windows program of the latest GitHub Release.
 - ``app/``: the Streamlit web app (``src/trs398/app.py``), run in the browser by stlite on Pyodide. It installs
   this package from the wheel next to it, so the calculator on the site is the one in this repository.
 - ``lab/``: the photon output lab, with its data block filled in from the library (``trs398.lab.write_lab``).
@@ -31,6 +31,9 @@ TEMPLATES = ROOT / "site"
 IMAGES = ("desktop-app.png", "pdf-worksheet.png")
 SITE_URL = "https://roentgen-labs.github.io/trs398-calibrator/"
 REPO_URL = "https://github.com/Roentgen-Labs/trs398-calibrator"
+#: the latest GitHub Release, and its Windows program (built by .github/workflows/release.yml)
+RELEASE_URL = f"{REPO_URL}/releases/latest"
+DOWNLOAD_URL = f"{RELEASE_URL}/download/trs398.exe"
 
 #: stlite (Streamlit in the browser, https://github.com/whitphx/stlite). 1.14.0 runs Streamlit 1.65 on Python 3.14.
 STLITE_VERSION = "1.14.0"
@@ -72,7 +75,8 @@ def build(out: Path, wheel: Path) -> Path:
     (out / "images").mkdir()
 
     common = {"version": __version__, "site_url": SITE_URL, "repo_url": REPO_URL}
-    (out / "index.html").write_text(render("index.html", chambers=str(chamber_count()), **common), encoding="utf-8")
+    (out / "index.html").write_text(render("index.html", chambers=str(chamber_count()), release_url=RELEASE_URL,
+                                           download_url=DOWNLOAD_URL, **common), encoding="utf-8")
     shutil.copyfile(wheel, out / "app" / wheel.name)
     (out / "app" / "index.html").write_text(
         render("app.html", stlite=STLITE_VERSION, wheel=wheel.name, **common), encoding="utf-8")
